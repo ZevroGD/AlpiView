@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.*;
 import java.nio.file.Files;
 
@@ -28,6 +29,11 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        getWindow().setStatusBarColor(0xFFF3F7FA);
+        getWindow().setNavigationBarColor(0xFFF3F7FA);
+        getWindow().getDecorView().setBackgroundColor(0xFFF3F7FA);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         web.loadUrl("file:///android_asset/index.html");
     }
 
