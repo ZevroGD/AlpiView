@@ -110,6 +110,16 @@ button:active,label.btn:active{transform:scale(.96)}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
 input.card{color:var(--ink);font:16px system-ui,sans-serif}
+.snowy{filter:brightness(1.15) contrast(.92)}
+#draw{position:fixed;z-index:1500;top:64px;left:10px;width:46px;min-height:46px;padding:0;font-size:20px}
+#editor{position:fixed;z-index:2500;left:10px;right:10px;bottom:14px;background:var(--snow);border-radius:20px;padding:14px;box-shadow:0 6px 24px #0006;animation:rise .3s}
+#editor p{margin:0 0 8px}
+#editor .row{margin-top:8px;gap:8px}
+#editor .row button{flex:1;min-height:44px;padding:0 6px}
+#editor input{margin:0 0 8px}
+#editor button.on{background:var(--accent);color:#fff}
+.dot{background:#fff;border:3px solid var(--accent);border-radius:50%}
+.editing #sheet,.editing #burger,.editing #draw{display:none}
 </style></head><body>
 <button id="burger" aria-label="Menu">☰</button>
 <nav id="nav" hidden><div></div></nav>
@@ -197,14 +207,16 @@ function analyse(pts,lifts){
 const $=id=>document.getElementById(id),native=window.App
 const get=k=>{try{return JSON.parse(native?native.read(k):localStorage.getItem(k))}catch(e){return null}}
 const put=(k,v)=>{const s=JSON.stringify(v);if(native)return native.write(k,s);try{localStorage.setItem(k,s);return true}catch(e){return false}}
-const cfg=Object.assign({theme:'system',accent:'#0a6cff',motion:'yes',run:'#0a6cff',lift:'#ff9d00',width:4,map:'satellite',units:'metric',open:'yes'},get('cfg'))
+const cfg=Object.assign({theme:'system',accent:'#0a6cff',motion:'yes',run:'#0a6cff',lift:'#ff9d00',width:4,map:'winter',units:'metric',open:'yes'},get('cfg'))
 if(cfg.accent==='#0d2436')cfg.accent='#0a6cff'
+if(!cfg.winter){cfg.map='winter';cfg.winter=1}
 const THEMES={light:['#f3f7fa','#0d2436','#5c7182','#d5e0e8','#ffffff','#e2edf8','#b4c5d1'],
  dark:['#14222e','#eaf2f8','#93a9ba','#2b4050','#1d303f','#27465e','#4a6275'],
  black:['#000000','#f2f2f2','#9a9a9a','#262626','#101010','#1c2c3a','#444444'],
  glacier:['#dff1f4','#06343d','#45737d','#b5dbe1','#f4fcfd','#c3e8ee','#8cc3cc'],
  alpenglow:['#2a1b33','#ffeef0','#c4a2bd','#4a3355','#38254a','#5a3560','#7a5a85']}
-const MAPS={satellite:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Imagery © Esri'],
+const MAPS={winter:['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}','Relief © Esri · pistes © OpenStreetMap, OpenSnowMap CC-BY-SA'],
+ satellite:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Imagery © Esri'],
  terrain:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}','Map © Esri'],
  streets:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}','Map © Esri']}
 const map=L.map('map',{zoomControl:false}).setView([46.7,11.44],12),layer=L.layerGroup().addTo(map)
@@ -229,7 +241,9 @@ function apply(){
   document.documentElement.classList.toggle('still',cfg.motion==='no')
   native?.bars(c[0],name==='light'||name==='glacier')
   if(tiles)tiles.remove()
-  tiles=L.tileLayer(MAPS[cfg.map][0],{attribution:MAPS[cfg.map][1],maxZoom:18}).addTo(map)
+  const winter=cfg.map==='winter'
+  tiles=L.layerGroup([L.tileLayer(MAPS[cfg.map][0],{attribution:MAPS[cfg.map][1],maxZoom:18,maxNativeZoom:winter?16:18,className:winter?'snowy':''})]).addTo(map)
+  if(winter)tiles.addLayer(L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18}))
 }
 
 function parse(text){
@@ -431,7 +445,7 @@ function render(v){
     colors('Run colour','run',['#0a6cff','#00c2d1','#17a34a','#d946ef','#ffffff'])
     colors('Lift colour','lift',['#ff9d00','#ffe600','#ff5ca8','#9be15d','#111111'])
     picker('Line thickness','width','sl',[[3,'Thin'],[4,'Normal'],[7,'Thick']],text)
-    picker('Map style','map','sl',[['satellite','Satellite'],['terrain','Terrain'],['streets','Streets']],text)
+    picker('Map style','map','sl',[['winter','Winter'],['satellite','Satellite'],['terrain','Terrain'],['streets','Streets']],text)
     section('General')
     picker('Units','units','sl',[['metric','Metric'],['imperial','Imperial']],text)
     toggle('Open latest session at start','open')
@@ -474,4 +488,4 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script><script src="social.js"></script></body></html>
+</script><script src="social.js"></script><script src="slopes.js"></script></body></html>
