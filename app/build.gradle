@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.github.zevrogd.alpiview'
     compileSdk 34
-    defaultConfig { applicationId namespace; minSdk 26; targetSdk 34; versionCode 5; versionName '0.5' }
+    defaultConfig { applicationId namespace; minSdk 26; targetSdk 34; versionCode 6; versionName '0.6' }
     // the key lives in repository secrets; the workflow writes it to a temporary file
     signingConfigs { release {
         def path = System.getenv('KEYSTORE_FILE')

@@ -347,9 +347,29 @@ function show(pts,segs){
 
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e}
 const PAGES={map:'Map',history:'History',dashboard:'Dashboard',settings:'Settings'}
+const EASE='cubic-bezier(.3,.7,.2,1)'
+function move(e,frames,ms,done){
+  e.getAnimations().forEach(x=>x.cancel())
+  if(cfg.motion==='no'){done?.();return}
+  const an=e.animate(frames,{duration:ms,easing:EASE,fill:done?'forwards':'none'})
+  if(done)an.onfinish=()=>{done();an.cancel()}
+}
+const OUT=[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px)'}],IN=[OUT[1],OUT[0]]
+function closeNav(){
+  const n=$('nav');if(n.hidden)return
+  move(n.firstElementChild,[{transform:'none'},{transform:'translateX(-100%)'}],220,()=>{})
+  move(n,[{opacity:1},{opacity:0}],220,()=>{n.hidden=true;n.firstElementChild.getAnimations().forEach(x=>x.cancel())})
+}
 function go(v){
-  view=v;const pg=$('page');$('nav').hidden=true;pg.hidden=v==='map';pg.scrollTop=0
-  if(v==='map')return
+  const pg=$('page'),same=v===view;view=v;closeNav()
+  if(v==='map'){if(!pg.hidden)move(pg,OUT,230,()=>pg.hidden=true);return}
+  const enter=()=>{pg.hidden=false;pg.scrollTop=0;render(v);move(pg,IN,260)}
+  if(pg.hidden)enter()
+  else if(same){const y=pg.scrollTop;render(v);pg.scrollTop=y}
+  else move(pg,OUT,130,enter)
+}
+function render(v){
+  const pg=$('page')
   pg.classList.remove('in');void pg.offsetWidth;pg.classList.add('in')
   pg.innerHTML=`<h1>${PAGES[v]}</h1>`
   const h=history()
@@ -414,13 +434,13 @@ function go(v){
   }
 }
 const alertText=(e,t)=>e.textContent=t
-window.back=()=>{if(!$('nav').hidden){$('nav').hidden=true;return true}if(view!=='map'){go('map');return true}return false}
+window.back=()=>{if(!$('nav').hidden){closeNav();return true}if(view!=='map'){go('map');return true}return false}
 $('burger').onclick=()=>{
   const box=$('nav').firstElementChild;box.innerHTML=''
   for(const [k,n] of Object.entries(PAGES)){const b=el('button',k===view?'on':'',n);b.onclick=()=>go(k);box.append(b)}
-  $('nav').hidden=false
+  const n=$('nav');n.getAnimations().forEach(x=>x.cancel());box.getAnimations().forEach(x=>x.cancel());n.hidden=false
 }
-$('nav').onclick=e=>{if(e.target===$('nav'))$('nav').hidden=true}
+$('nav').onclick=e=>{if(e.target===$('nav'))closeNav()}
 
 f.onchange=async()=>{const file=f.files[0];if(!file)return;const t=await file.text();f.value='';load(t)}
 grip.onclick=()=>{
