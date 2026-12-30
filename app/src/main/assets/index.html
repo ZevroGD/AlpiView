@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--snow:#f3f7fa;--ink:#0d2436;--mute:#5c7182;--line:#d5e0e8;--piste:#0a6cff;--lift:#ff9d00;--flag:#e5322d}
+:root{--snow:#f3f7fa;--ink:#0d2436;--mute:#5c7182;--line:#d5e0e8;--piste:#0a6cff;--lift:#ff9d00;--flag:#e5322d;--card:#fff;--sel:#e2edf8;--soft:#b4c5d1;--accent:#0d2436}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;overflow:hidden;font:15px/1.4 system-ui,sans-serif;background:var(--snow);color:var(--ink)}
@@ -14,15 +14,15 @@ body.big #sheet{height:86%;max-height:86%}
 body.small #sheet{height:auto}
 body.small #out{display:none}
 #grip{display:none;border:0;background:none;padding:10px 0 6px;width:100%}
-#grip::before{content:"";display:block;width:44px;height:5px;margin:auto;border-radius:3px;background:#b4c5d1}
+#grip::before{content:"";display:block;width:44px;height:5px;margin:auto;border-radius:3px;background:var(--soft)}
 body.day #grip{display:block}
 #bar{display:flex;gap:10px;padding:0 16px 12px}
 body:not(.day) #bar{padding-top:18px}
-button,label.btn{font:600 16px system-ui,sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:14px;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:9px}
-button:active,label.btn:active{background:#e4edf3}
+button,label.btn{font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:9px}
+button:active,label.btn:active{background:var(--sel)}
 [hidden]{display:none!important}
 button:focus-visible,label:focus-within{outline:3px solid var(--piste);outline-offset:2px}
-#rec{flex:1.6;white-space:nowrap;background:var(--ink);border-color:var(--ink);color:#fff;font-variant-numeric:tabular-nums}
+#rec{flex:1.6;white-space:nowrap;background:var(--accent);border-color:var(--accent);color:#fff;font-variant-numeric:tabular-nums}
 #rec i{width:13px;height:13px;border-radius:50%;background:var(--flag)}
 #rec.on{background:var(--flag);border-color:var(--flag)}
 #rec.on i{background:#fff;border-radius:3px}
@@ -49,9 +49,32 @@ label.btn{flex:1;position:relative}
 .lift .val{font-size:17px;font-weight:400}
 .more{display:none;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:12px 0 0 46px;font-size:12px;color:var(--mute)}
 .more b{display:block;font-size:17px;color:var(--ink)}
-.seg.sel{background:#e2edf8}
+.seg.sel{background:var(--sel)}
 .seg.sel .more{display:grid}
+#burger{position:fixed;z-index:3000;top:10px;left:10px;width:46px;min-height:46px;padding:0;font-size:22px}
+#nav{position:fixed;inset:0;z-index:4000;background:#0007}
+#nav div{width:72%;max-width:300px;height:100%;background:var(--snow);padding:20px 12px;display:flex;flex-direction:column;gap:8px}
+#nav button{justify-content:flex-start;border:0;background:none}
+#nav button.on,.opt button.on{background:var(--accent);color:#fff}
+#page{position:fixed;inset:0;z-index:2000;background:var(--snow);overflow-y:auto;padding:14px 16px 30px}
+#page h1{margin:0 0 18px 58px;font-size:26px;line-height:38px}
+#page h2{font-size:15px;margin:20px 0 8px}
+.opt{display:flex;flex-wrap:wrap;gap:8px}
+.opt button{min-height:42px;font-size:14px}
+.sw{width:42px;padding:0;border-radius:50%}
+.sw.on{outline:3px solid var(--ink);outline-offset:2px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;min-height:0;font-weight:400}
+.card b{display:block;font-size:18px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles .card{margin:0}
+.tiles b{font:700 28px sans-serif-condensed,system-ui}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px}
+.bars i{flex:1;max-width:36px;background:var(--piste);border-radius:4px 4px 0 0}
+.link{border:0;background:none;color:var(--mute);font-size:13px;min-height:36px;margin:-6px 0 8px auto}
 </style></head><body>
+<button id="burger" aria-label="Menu">☰</button>
+<nav id="nav" hidden><div></div></nav>
+<main id="page" hidden></main>
 <div id="map"></div>
 <section id="sheet">
 <button id="grip" aria-label="Resize panel"></button>
@@ -132,11 +155,41 @@ function analyse(pts,lifts){
 }
 </script>
 <script>
-const map=L.map('map',{zoomControl:false}).setView([46.7,11.44],12)
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery © Esri',maxZoom:18}).addTo(map)
-const layer=L.layerGroup().addTo(map),say=t=>st.textContent=t
+const $=id=>document.getElementById(id),native=window.App
+const get=k=>{try{return JSON.parse(native?native.read(k):localStorage.getItem(k))}catch(e){return null}}
+const put=(k,v)=>{const s=JSON.stringify(v);if(native)return native.write(k,s);try{localStorage.setItem(k,s);return true}catch(e){return false}}
+const cfg=Object.assign({theme:'system',accent:'#0d2436',run:'#0a6cff',lift:'#ff9d00',width:4,map:'satellite',units:'metric',open:'yes'},get('cfg'))
+const THEMES={light:['#f3f7fa','#0d2436','#5c7182','#d5e0e8','#ffffff','#e2edf8','#b4c5d1'],
+ dark:['#14222e','#eaf2f8','#93a9ba','#2b4050','#1d303f','#27465e','#4a6275'],
+ black:['#000000','#f2f2f2','#9a9a9a','#262626','#101010','#1c2c3a','#444444'],
+ glacier:['#dff1f4','#06343d','#45737d','#b5dbe1','#f4fcfd','#c3e8ee','#8cc3cc'],
+ alpenglow:['#2a1b33','#ffeef0','#c4a2bd','#4a3355','#38254a','#5a3560','#7a5a85']}
+const MAPS={satellite:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Imagery © Esri'],
+ terrain:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}','Map © Esri'],
+ streets:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}','Map © Esri']}
+const map=L.map('map',{zoomControl:false}).setView([46.7,11.44],12),layer=L.layerGroup().addTo(map)
 map.attributionControl.setPosition('topright')
-new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById('map'))
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'))
+const say=t=>st.textContent=t
+let tiles,current=null,view='map'
+
+const imp=()=>cfg.units==='imperial'
+const height=m=>Math.round(imp()?m*3.281:m),hu=()=>imp()?'ft':'m'
+const far=m=>(m/(imp()?1609.34:1000)).toFixed(1),fu=()=>imp()?'mi':'km'
+const speed=k=>Math.round(imp()?k*.6214:k),su=()=>imp()?'mph':'km/h'
+const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`
+const cell=(v,k)=>`<span><b>${v}</b>${k}</span>`
+const day=t=>new Date(t*1000).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})
+
+function apply(){
+  const name=cfg.theme==='system'?((native?native.dark():matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'):cfg.theme
+  const c=THEMES[name],set=(k,v)=>document.documentElement.style.setProperty('--'+k,v)
+  ;['snow','ink','mute','line','card','sel','soft'].forEach((k,i)=>set(k,c[i]))
+  set('accent',cfg.accent);set('piste',cfg.run);set('lift',cfg.lift)
+  native?.bars(c[0],name==='light'||name==='glacier')
+  if(tiles)tiles.remove()
+  tiles=L.tileLayer(MAPS[cfg.map][0],{attribution:MAPS[cfg.map][1],maxZoom:18}).addTo(map)
+}
 
 function parse(text){
   const x=new DOMParser().parseFromString(text,'text/xml'),all=(e,t)=>e.getElementsByTagNameNS('*',t)
@@ -174,45 +227,29 @@ async function liftLines(pts){
   return (await r.json()).elements.map(w=>({name:w.tags.name||w.tags.aerialway,geo:w.geometry}))
 }
 
-f.onchange=async()=>{const file=f.files[0];if(!file)return;const t=await file.text();f.value='';load(t)}
-grip.onclick=()=>{
-  const c=document.body.classList
-  if(c.contains('small'))c.remove('small')
-  else if(c.contains('big')){c.remove('big');c.add('small')}
-  else c.add('big')
+
+const summary=d=>{
+  const runs=d.segs.filter(s=>s.type==='Run'),sum=k=>runs.reduce((a,s)=>a+s[k],0),top=k=>Math.max(0,...runs.map(r=>r[k]))
+  return {id:d.id,t:d.pts[0].t,drop:sum('drop'),m:sum('m'),max:top('max'),longest:top('m'),runs:runs.length,
+    lifts:d.segs.filter(s=>s.type==='Lift').map(s=>s.name||'Unnamed lift')}
 }
+const history=()=>get('index')||[]
+
 async function load(text){
   try{
-    say('Reading track…')
+    go('map');say('Reading track…')
     const pts=parse(text)
     if(pts.length<30) throw Error('That track has too few GPS points to analyse.')
     await elevate(pts)
     say('Looking up lifts…')
     let lifts=[],note=''
     try{lifts=await liftLines(pts)}catch(e){note='Lift map unavailable, so lift detection is rougher.'}
-    show(pts,analyse(pts,lifts));say(note)
+    const d={id:String(Math.round(pts[0].t)),segs:analyse(pts,lifts),pts:pts.map(({lat,lon,ele,t})=>({lat,lon,ele,t}))}
+    const saved=put(d.id,d)&&put('index',[summary(d),...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
+    open_(d);say(saved?note:'Could not save this session. Storage may be full.')
   }catch(e){say(e.message)}
 }
-
-if(window.App){
-  rec.hidden=last.hidden=false
-  let t0=0
-  const label=()=>{
-    const on=App.recording()
-    rec.classList.toggle('on',on)
-    if(!on){t0=0;rec.lastChild.textContent='Record';return}
-    // start time comes from the first saved fix, so it survives reopening the app
-    if(!t0){const m=App.track().match(/<time>([^<]+)/);if(m)t0=Date.parse(m[1])}
-    const s=t0?Math.max(0,Math.floor((Date.now()-t0)/1000)):0
-    rec.lastChild.textContent=t0?`Stop ${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:'Stop (waiting for GPS)'
-  }
-  rec.onclick=()=>{if(App.recording())App.stop();else{t0=0;App.start()}setTimeout(label,500)}
-  last.onclick=()=>{const t=App.track();t.includes('<trkpt')?load(t):say('Nothing recorded yet.')}
-  setInterval(label,1000);label()
-}
-
-const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`
-const cell=(v,k)=>`<span><b>${v}</b>${k}</span>`
+function open_(d){current=d;go('map');show(d.pts,d.segs);say('')}
 
 function show(pts,segs){
   layer.clearLayers()
@@ -221,7 +258,7 @@ function show(pts,segs){
   const all=L.polyline(path(0,pts.length-1),{color:'#fff',weight:2,opacity:.6}).addTo(layer)
   const fit=l=>{map.invalidateSize();map.fitBounds(l.getBounds(),{padding:[30,30]})}
   fit(all)
-  const runs=segs.filter(s=>s.type==='Run'),sum=k=>runs.reduce((a,s)=>a+s[k],0)
+  const sm=summary({pts,segs})
   let lo=Infinity,hi=-Infinity
   for(const p of pts){lo=Math.min(lo,p.ele);hi=Math.max(hi,p.ele)}
   const t0=pts[0].t,dur=pts[pts.length-1].t-t0||1
@@ -231,26 +268,26 @@ function show(pts,segs){
     for(let i=a+step;i<b;i+=step)r+='L'+xy(i)
     return r+'L'+xy(b)
   }
-  out.innerHTML=`<div class="totals"><div><b>${Math.round(sum('drop'))} m</b>skied downhill</div><div><b>${(sum('m')/1000).toFixed(1)}</b>km on snow</div><div><b>${Math.round(Math.max(0,...runs.map(r=>r.max)))}</b>km/h top</div></div>
-<svg id="prof" viewBox="0 0 1000 96" preserveAspectRatio="none" role="img" aria-label="Height over the day"><path d="${d(0,pts.length-1)}" stroke="#b4c5d1"/></svg>
-<div class="range"><span>${Math.round(lo)} to ${Math.round(hi)} m</span><span>${runs.length} runs, ${segs.length-runs.length} lifts</span></div>`
+  out.innerHTML=`<div class="totals"><div><b>${height(sm.drop)} ${hu()}</b>skied downhill</div><div><b>${far(sm.m)}</b>${fu()} on snow</div><div><b>${speed(sm.max)}</b>${su()} top</div></div>
+<svg id="prof" viewBox="0 0 1000 96" preserveAspectRatio="none" role="img" aria-label="Height over the day"><path d="${d(0,pts.length-1)}" style="stroke:var(--soft)"/></svg>
+<div class="range"><span>${height(lo)} to ${height(hi)} ${hu()}</span><span>${day(t0)}</span></div>`
   const items=[];let r=0,l=0,sel=null
   const paint=()=>items.forEach(it=>{
-    const on=it===sel,dim=sel&&!on,color=on?'#e5322d':it.run?'#0a6cff':'#ff9d00'
+    const on=it===sel,dim=sel&&!on,color=on?'#e5322d':it.run?cfg.run:cfg.lift
     it.row.classList.toggle('sel',on)
-    it.line.setStyle({color,weight:on?7:4,opacity:dim?.45:1});if(on)it.line.bringToFront()
-    it.trace.setAttribute('stroke',color);it.trace.style.opacity=dim?.35:1;it.trace.style.strokeWidth=on?4:''
+    it.line.setStyle({color,weight:cfg.width+(on?3:0),opacity:dim?.45:1});if(on)it.line.bringToFront()
+    it.trace.setAttribute('stroke',color);it.trace.style.opacity=dim?.35:1
   })
   for(const s of segs){
     const run=s.type==='Run',n=run?++r:++l
     const row=document.createElement('button')
     row.className='seg '+(run?'run':'lift')
-    row.innerHTML=`<span class="row"><span class="tag">${n}</span><span class="name"></span><span class="val">${run?Math.round(s.drop)+' m':clock(s.secs)}</span></span>`
+    row.innerHTML=`<span class="row"><span class="tag">${n}</span><span class="name"></span><span class="val">${run?height(s.drop)+' '+hu():clock(s.secs)}</span></span>`
     const name=row.querySelector('.name'),sub=document.createElement('small')
     name.textContent=run?`Run ${n}`:s.name||`Lift ${n}`
-    sub.textContent=run?`${(s.m/1000).toFixed(1)} km in ${clock(s.secs)}`:`${Math.round(-s.drop)} m up`
+    sub.textContent=run?`${far(s.m)} ${fu()} in ${clock(s.secs)}`:`${height(-s.drop)} ${hu()} up`
     name.append(sub)
-    if(run) row.insertAdjacentHTML('beforeend',`<span class="more">${cell(Math.round(s.max),'max km/h')}${cell(Math.round(s.avg),'avg km/h')}${cell(Math.round(100*s.drop/s.m)+'%','avg slope')}${cell(Math.round(s.m),'metres long')}${cell(clock(s.secs),'time')}${cell('~'+s.turns,'turns (rough)')}</span>`)
+    if(run) row.insertAdjacentHTML('beforeend',`<span class="more">${cell(speed(s.max),'max '+su())}${cell(speed(s.avg),'avg '+su())}${cell(Math.round(100*s.drop/s.m)+'%','avg slope')}${cell('~'+s.turns,'turns (rough)')}</span>`)
     const trace=document.createElementNS('http://www.w3.org/2000/svg','path')
     trace.setAttribute('d',d(s.a,s.b));prof.append(trace)
     const it={run,row,trace,a:s.a,b:s.b,line:L.polyline(path(s.a,s.b),{dashArray:run?null:'2 8'}).addTo(layer)}
@@ -267,4 +304,94 @@ function show(pts,segs){
   }
   paint()
 }
+
+const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e}
+const PAGES={map:'Map',history:'History',dashboard:'Dashboard',settings:'Settings'}
+function go(v){
+  view=v;const pg=$('page');$('nav').hidden=true;pg.hidden=v==='map';pg.scrollTop=0
+  if(v==='map')return
+  pg.innerHTML=`<h1>${PAGES[v]}</h1>`
+  const h=history()
+  if(v!=='settings'&&!h.length)pg.append(el('p','','No sessions yet. Record or import one and it shows up here.'))
+  else if(v==='history')for(const s of h){
+    const c=el('button','card',`<b>${day(s.t)}</b>${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs<br><small></small>`)
+    c.querySelector('small').textContent=[...new Set(s.lifts)].join(', ')
+    c.onclick=()=>{const d=get(s.id);d?open_(d):alertText(c,'This session could not be read.')}
+    const del=el('button','link','Delete')
+    del.onclick=()=>{
+      if(del.textContent==='Delete'){del.textContent='Tap again to delete';return}
+      put('index',history().filter(x=>x.id!==s.id));native?native.delete(s.id):localStorage.removeItem(s.id)
+      if(current?.id===s.id){current=null;layer.clearLayers();out.innerHTML='';document.body.classList.remove('day')}
+      go('history')
+    }
+    pg.append(c,del)
+  }
+  else if(v==='dashboard'){
+    const sum=k=>h.reduce((a,s)=>a+s[k],0),top=k=>Math.max(...h.map(s=>s[k])),tile=(v,k)=>`<div class="card"><b>${v}</b>${k}</div>`
+    const lifts={};h.forEach(s=>s.lifts.forEach(n=>lifts[n]=(lifts[n]||0)+1))
+    pg.insertAdjacentHTML('beforeend',`<div class="tiles">${tile(h.length,'ski days')}${tile(sum('runs'),'runs')}${tile(height(sum('drop'))+' '+hu(),'total downhill')}${tile(far(sum('m'))+' '+fu(),'total on snow')}${tile(speed(top('max'))+' '+su(),'fastest')}${tile(far(top('longest'))+' '+fu(),'longest run')}${tile(height(top('drop'))+' '+hu(),'biggest day')}${tile(height(sum('drop')/h.length)+' '+hu(),'average day')}</div>
+<h2>Downhill per session, last 12</h2><div class="bars">${h.slice(0,12).reverse().map(s=>`<i style="height:${100*s.drop/(top('drop')||1)}%"></i>`).join('')}</div><h2>Most ridden lifts</h2>`)
+    for(const [n,c] of Object.entries(lifts).sort((a,b)=>b[1]-a[1]).slice(0,5)){
+      const e=el('div','card');e.textContent=`${n}: ${c}×`;pg.append(e)
+    }
+  }
+  else{
+    const group=(title,key,opts,swatch)=>{
+      const box=el('div','opt')
+      for(const [val,label] of opts){
+        const b=el('button',(cfg[key]===val?'on':'')+(swatch?' sw':''),swatch?'':label)
+        if(swatch){b.style.background=val;b.setAttribute('aria-label',label)}
+        b.onclick=()=>{cfg[key]=val;put('cfg',cfg);apply();if(current)show(current.pts,current.segs);const y=pg.scrollTop;go('settings');pg.scrollTop=y}
+        box.append(b)
+      }
+      pg.append(el('h2','',title),box)
+    }
+    const colors=a=>a.map(c=>[c,'Colour '+c])
+    group('Theme','theme',[['system','Follow phone'],['light','Snow'],['dark','Night'],['black','Black'],['glacier','Glacier'],['alpenglow','Alpenglow']])
+    group('Accent colour','accent',colors(['#0d2436','#0a6cff','#00856f','#7b3fe4','#d6336c','#c2410c']),true)
+    group('Run colour','run',colors(['#0a6cff','#00c2d1','#17a34a','#d946ef','#ffffff']),true)
+    group('Lift colour','lift',colors(['#ff9d00','#ffe600','#ff5ca8','#9be15d','#111111']),true)
+    group('Track thickness','width',[[3,'Thin'],[4,'Normal'],[7,'Thick']])
+    group('Map','map',[['satellite','Satellite'],['terrain','Terrain'],['streets','Streets']])
+    group('Units','units',[['metric','Metric'],['imperial','Imperial']])
+    group('Open the latest session at start','open',[['yes','Yes'],['no','No']])
+  }
+}
+const alertText=(e,t)=>e.textContent=t
+window.back=()=>{if(!$('nav').hidden){$('nav').hidden=true;return true}if(view!=='map'){go('map');return true}return false}
+$('burger').onclick=()=>{
+  const box=$('nav').firstElementChild;box.innerHTML=''
+  for(const [k,n] of Object.entries(PAGES)){const b=el('button',k===view?'on':'',n);b.onclick=()=>go(k);box.append(b)}
+  $('nav').hidden=false
+}
+$('nav').onclick=e=>{if(e.target===$('nav'))$('nav').hidden=true}
+
+f.onchange=async()=>{const file=f.files[0];if(!file)return;const t=await file.text();f.value='';load(t)}
+grip.onclick=()=>{
+  const c=document.body.classList
+  if(c.contains('small'))c.remove('small')
+  else if(c.contains('big')){c.remove('big');c.add('small')}
+  else c.add('big')
+}
+if(native){
+  rec.hidden=last.hidden=false
+  let t0=0
+  const label=()=>{
+    const on=native.recording()
+    rec.classList.toggle('on',on)
+    if(!on){t0=0;rec.lastChild.textContent='Record';return}
+    if(!t0){const m=native.track().match(/<time>([^<]+)/);if(m)t0=Date.parse(m[1])}
+    const s=t0?Math.max(0,Math.floor((Date.now()-t0)/1000)):0
+    rec.lastChild.textContent=t0?`Stop ${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:'Stop (waiting for GPS)'
+  }
+  const analyseLast=()=>{const t=native.track();t.includes('<trkpt')?load(t):say('Nothing recorded yet.')}
+  rec.onclick=()=>{
+    if(native.recording()){native.stop();setTimeout(()=>{label();analyseLast()},600)}
+    else{t0=0;native.start();setTimeout(label,500)}
+  }
+  last.onclick=analyseLast
+  setInterval(label,1000);label()
+}
+apply()
+if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
 </script></body></html>

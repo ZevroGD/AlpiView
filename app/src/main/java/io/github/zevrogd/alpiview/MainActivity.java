@@ -4,19 +4,62 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.*;
+import java.io.File;
 import java.nio.file.Files;
 
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
+    private WebView page;
+
+    @Override public void onBackPressed() {
+        page.evaluateJavascript("back()", handled -> { if (!"true".equals(handled)) finish(); });
+    }
+
+    @JavascriptInterface public boolean dark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @JavascriptInterface public void bars(String color, boolean light) {
+        runOnUiThread(() -> {
+            int c = Color.parseColor(color);
+            getWindow().setStatusBarColor(c);
+            getWindow().setNavigationBarColor(c);
+            getWindow().getDecorView().setBackgroundColor(c);
+            getWindow().getDecorView().setSystemUiVisibility(light
+                    ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        });
+    }
+
+    private File data(String name) {
+        return new File(getFilesDir(), "s-" + name.replaceAll("[^a-z0-9]", "") + ".json");
+    }
+
+    @JavascriptInterface public String read(String name) {
+        try { return new String(Files.readAllBytes(data(name).toPath()), "UTF-8"); }
+        catch (Exception e) { return ""; }
+    }
+
+    @JavascriptInterface public boolean write(String name, String body) {
+        try {
+            File tmp = new File(getFilesDir(), "tmp");
+            Files.write(tmp.toPath(), body.getBytes("UTF-8"));
+            return tmp.renameTo(data(name));
+        } catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface public void delete(String name) { data(name).delete(); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
+        page = web;
         web.setFitsSystemWindows(true);
         web.addJavascriptInterface(this, "App");
         web.setWebChromeClient(new WebChromeClient() {
@@ -29,11 +72,6 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        getWindow().setStatusBarColor(0xFFF3F7FA);
-        getWindow().setNavigationBarColor(0xFFF3F7FA);
-        getWindow().getDecorView().setBackgroundColor(0xFFF3F7FA);
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         web.loadUrl("file:///android_asset/index.html");
     }
 
