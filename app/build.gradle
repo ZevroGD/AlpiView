@@ -1,0 +1,8 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.zevrogd.alpiview'
+    compileSdk 34
+    defaultConfig { applicationId namespace; minSdk 26; targetSdk 34; versionCode 1; versionName '0.1' }
+    // fixed test key, so a new build installs over the old one
+    signingConfigs { debug { storeFile rootProject.file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+}

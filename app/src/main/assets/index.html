@@ -1,0 +1,161 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AlpiView</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>body{margin:0;font:15px system-ui;background:#0f1a22;color:#eef}header,#out{padding:12px}button{font:inherit;padding:10px 16px}#map{height:55vh}
+.c{background:#1b2a35;border-radius:10px;padding:10px;margin:8px 0}b{font-size:18px}</style></head><body>
+<header><p><button id="rec" hidden></button> <button id="last" hidden>Analyse last recording</button></p><input type="file" id="f" accept=".gpx,.tcx"><div id="st">Pick a GPX or TCX export.</div></header>
+<div id="map"></div><div id="out"></div>
+<script id="core">
+const R=Math.PI/180
+const xy=(p,o)=>[(p.lon-o.lon)*111320*Math.cos(o.lat*R),(p.lat-o.lat)*111320]
+const dist=(a,b)=>Math.hypot(...xy(b,a))
+
+// nearest lift segment that runs parallel to the direction of travel
+function onLift(p,dx,dy,lifts){
+  let best=null,bd=40
+  for(const l of lifts) for(let i=1;i<l.geo.length;i++){
+    const [ax,ay]=xy(l.geo[i-1],p),[bx,by]=xy(l.geo[i],p),ux=bx-ax,uy=by-ay,len=Math.hypot(ux,uy)
+    if(!len) continue
+    const k=Math.max(0,Math.min(1,-(ax*ux+ay*uy)/(len*len))),d=Math.hypot(ax+k*ux,ay+k*uy)
+    if(d<bd && Math.abs(dx*ux+dy*uy)/(len*(Math.hypot(dx,dy)||1))>.9){bd=d;best=l}
+  }
+  return best
+}
+
+function analyse(pts,lifts){
+  const n=pts.length, at=(i,s)=>{let j=i;while(j+s>=0&&j+s<n&&Math.abs(pts[j+s].t-pts[i].t)<=8)j+=s;return j}
+  pts.forEach((p,i)=>{
+    const a=pts[at(i,-1)],b=pts[at(i,1)],dt=b.t-a.t||1,[dx,dy]=xy(b,a)
+    p.v=Math.hypot(dx,dy)/dt; p.hd=Math.atan2(dx,dy); p.vs=(b.ele-a.ele)/dt
+    p.lift=p.v>.8?onLift(p,dx,dy,lifts):null
+  })
+  const flag=pts.map(p=>p.lift?1:0)
+  // fallback for lifts missing from the map: a sustained steady climb
+  for(let i=0,j=0;i<n;i=j){
+    for(j=i;j<n&&pts[j].vs>.3&&pts[j].v>.8;j++);
+    if(j===i){j++;continue}
+    if(pts[j-1].t-pts[i].t>=60) flag.fill(1,i,j)
+  }
+  const blocks=[]
+  for(let i=0,j=0;i<n;i=j){
+    for(j=i;j<n&&flag[j]===flag[i];j++);
+    if(!flag[i]) continue
+    const last=blocks[blocks.length-1]
+    if(last&&pts[i].t-pts[last[1]].t<=45) last[1]=j-1; else blocks.push([i,j-1])
+  }
+  const ups=blocks.filter(([a,b])=>{
+    if(pts[b].t-pts[a].t<40||dist(pts[a],pts[b])<150) return false
+    const v=pts.slice(a,b+1).map(p=>p.v).filter(x=>x>.8),m=v.reduce((s,x)=>s+x,0)/v.length
+    const cv=Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/v.length)/m
+    // skiing down under a lift line: descending and uneven speed
+    return pts[b].ele-pts[a].ele>20||cv<.2
+  })
+  const segs=[];let from=0
+  const run=(a,b)=>{
+    while(a<b&&!(pts[a].v>1.5&&pts[a].vs<-.2))a++
+    while(b>a&&!(pts[b].v>1.5&&pts[b].vs<-.2))b--
+    if(b<=a) return
+    const s=stats('Run',a,b); if(s.drop>=30&&s.m>=150) segs.push(s)
+  }
+  const stats=(type,a,b,name)=>{
+    let m=0,move=0,turns=0,side=0,ref=pts[a].hd
+    for(let i=a+1;i<=b;i++){
+      const d=dist(pts[i-1],pts[i]); m+=d; if(pts[i].v>1.5)move+=pts[i].t-pts[i-1].t
+      const turn=Math.atan2(Math.sin(pts[i].hd-ref),Math.cos(pts[i].hd-ref))
+      if(pts[i].v>2&&Math.abs(turn)>.6){if(Math.sign(turn)!==side){turns++;side=Math.sign(turn)}ref=pts[i].hd}
+    }
+    const v=pts.slice(a,b+1).map(p=>p.v).sort((x,y)=>x-y)
+    return {type,a,b,name,m,turns,secs:pts[b].t-pts[a].t,drop:pts[a].ele-pts[b].ele,
+      max:v[Math.floor((v.length-1)*.98)]*3.6,avg:move?m/move*3.6:0}
+  }
+  for(const [a,b] of ups){
+    run(from,a)
+    const name=pts.slice(a,b+1).find(p=>p.lift)?.lift.name
+    segs.push(stats('Lift',a,b,name)); from=b
+  }
+  run(from,n-1)
+  return segs
+}
+</script>
+<script>
+const map=L.map('map').setView([46.7,11.44],12)
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery © Esri',maxZoom:18}).addTo(map)
+const layer=L.layerGroup().addTo(map),say=t=>st.textContent=t
+
+function parse(text){
+  const x=new DOMParser().parseFromString(text,'text/xml'),all=(e,t)=>e.getElementsByTagNameNS('*',t)
+  const val=(e,t)=>all(e,t)[0]?.textContent
+  const gpx=[...all(x,'trkpt')].map(e=>({lat:+e.getAttribute('lat'),lon:+e.getAttribute('lon'),t:Date.parse(val(e,'time'))/1000}))
+  const pts=gpx.length?gpx:[...all(x,'Trackpoint')].map(e=>({lat:+(val(e,'LatitudeDegrees')??NaN),lon:+(val(e,'LongitudeDegrees')??NaN),t:Date.parse(val(e,'Time'))/1000}))
+  return pts.filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&isFinite(p.t))
+}
+
+async function elevate(pts){
+  const s=[0];let d=0,total=0;const along=[0]
+  for(let i=1;i<pts.length;i++){const step=dist(pts[i-1],pts[i]);total+=step;d+=step;along.push(total);if(d>=30){s.push(i);d=0}}
+  if(s[s.length-1]!==pts.length-1)s.push(pts.length-1)
+  const h=[]
+  for(let i=0;i<s.length;i+=100){
+    say(`Terrain height ${i}/${s.length}…`)
+    const c=s.slice(i,i+100),q=k=>c.map(j=>pts[j][k].toFixed(5)).join()
+    const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${q('lat')}&longitude=${q('lon')}`)
+    if(!r.ok) throw Error('Elevation service answered '+r.status)
+    h.push(...(await r.json()).elevation)
+  }
+  for(let i=0,k=0;i<pts.length;i++){
+    while(k<s.length-2&&i>s[k+1])k++
+    const a=along[s[k]],b=along[s[k+1]],f=b>a?(along[i]-a)/(b-a):0
+    pts[i].ele=h[k]+(h[k+1]-h[k])*f
+  }
+}
+
+async function liftLines(pts){
+  let s=90,w=180,n=-90,e=-180
+  for(const p of pts){s=Math.min(s,p.lat);n=Math.max(n,p.lat);w=Math.min(w,p.lon);e=Math.max(e,p.lon)}
+  const q=`[out:json];way[aerialway~"cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet"](${s-.005},${w-.005},${n+.005},${e+.005});out geom;`
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})})
+  if(!r.ok) throw Error(r.status)
+  return (await r.json()).elements.map(w=>({name:w.tags.name||w.tags.aerialway,geo:w.geometry}))
+}
+
+f.onchange=async()=>load(await f.files[0].text())
+async function load(text){
+  try{
+    const pts=parse(text)
+    if(pts.length<30) throw Error('No usable track points in that file.')
+    await elevate(pts)
+    say('Looking up lifts…')
+    let lifts=[],note=''
+    try{lifts=await liftLines(pts)}catch(e){note=' Lift map unavailable, so lift detection is rougher.'}
+    show(pts,analyse(pts,lifts));say(`${lifts.length} mapped lifts nearby.${note}`)
+  }catch(e){say(e.message)}
+}
+
+if(window.App){
+  rec.hidden=last.hidden=false
+  const label=()=>rec.textContent=App.recording()?'Stop recording':'Record'
+  rec.onclick=()=>{App.recording()?App.stop():App.start();setTimeout(label,500)}
+  last.onclick=()=>load(App.track())
+  setInterval(label,1000);label()
+}
+
+function show(pts,segs){
+  layer.clearLayers()
+  const line=(a,b,color)=>L.polyline(pts.slice(a,b+1).map(p=>[p.lat,p.lon]),{color,weight:4}).addTo(layer)
+  map.fitBounds(line(0,pts.length-1,'#aaa').getBounds())
+  const runs=segs.filter(s=>s.type==='Run'),sum=k=>runs.reduce((a,s)=>a+s[k],0)
+  out.innerHTML=`<div class="c"><b>${runs.length} runs, ${segs.length-runs.length} lifts</b><br>${Math.round(sum('drop'))} m vertical · ${(sum('m')/1000).toFixed(1)} km skied · top ${Math.round(Math.max(0,...runs.map(r=>r.max)))} km/h</div>`
+  let r=0,l=0
+  for(const s of segs){
+    const isRun=s.type==='Run',ln=line(s.a,s.b,isRun?'#35d0ff':'#ffb000'),d=document.createElement('div')
+    d.className='c'
+    const title=document.createElement('b');title.textContent=isRun?`Run ${++r}`:`Lift ${++l}${s.name?': '+s.name:''}`
+    const info=document.createElement('div')
+    info.textContent=`${Math.floor(s.secs/60)}m ${Math.round(s.secs%60)}s · ${Math.round(s.m)} m long · `+(isRun
+      ?`${Math.round(s.drop)} m drop · ${Math.round(100*s.drop/s.m)}% avg slope · max ${Math.round(s.max)} / avg ${Math.round(s.avg)} km/h · about ${s.turns} turns`
+      :`${Math.round(-s.drop)} m height change`)
+    d.append(title,info);d.onclick=()=>{map.fitBounds(ln.getBounds());map.getContainer().scrollIntoView()};out.append(d)
+  }
+}
+</script></body></html>
