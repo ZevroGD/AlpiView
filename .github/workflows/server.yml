@@ -22,4 +22,6 @@ jobs:
           sub=$(curl -s -H "$auth" "$api/workers/subdomain" | jq -r '.result.subdomain // empty')
           [ -n "$sub" ] || curl -sf -X PUT -H "$auth" -H 'Content-Type: application/json' -d "{\"subdomain\":\"alpiview-$(openssl rand -hex 3)\"}" "$api/workers/subdomain"
       - run: $W d1 execute alpiview --remote --yes --file schema.sql
-      - run: $W deploy
+      - run: |
+          $W deploy | tee out.txt
+          echo "::notice::$(grep -o "https:[^ ]*workers.dev" out.txt | head -1)"
