@@ -109,6 +109,7 @@ button:active,label.btn:active{transform:scale(.96)}
 @keyframes grow{from{transform:scaleY(0)}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+input.card{color:var(--ink);font:16px system-ui,sans-serif}
 </style></head><body>
 <button id="burger" aria-label="Menu">☰</button>
 <nav id="nav" hidden><div></div></nav>
@@ -285,7 +286,7 @@ async function load(text){
     let lifts=[],note=''
     try{lifts=await liftLines(pts)}catch(e){note='Lift map unavailable, so lift detection is rougher.'}
     const d={id:String(Math.round(pts[0].t)),segs:analyse(pts,lifts),pts:pts.map(({lat,lon,ele,t})=>({lat,lon,ele,t}))}
-    const saved=put(d.id,d)&&put('index',[summary(d),...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
+    const saved=put(d.id,d)&&put('index',[{...history().find(h=>h.id===d.id),...summary(d)},...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
     open_(d);say(saved?note:'Could not save this session. Storage may be full.')
   }catch(e){say(e.message)}
 }
@@ -346,7 +347,7 @@ function show(pts,segs){
 }
 
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e}
-const PAGES={map:'Map',history:'History',dashboard:'Dashboard',settings:'Settings'}
+const PAGES={map:'Map',history:'History',dashboard:'Dashboard',friends:'Friends',account:'Account',settings:'Settings'}
 const EASE='cubic-bezier(.3,.7,.2,1)'
 function move(e,frames,ms,done){
   e.getAnimations().forEach(x=>x.cancel())
@@ -373,19 +374,22 @@ function render(v){
   pg.classList.remove('in');void pg.offsetWidth;pg.classList.add('in')
   pg.innerHTML=`<h1>${PAGES[v]}</h1>`
   const h=history()
-  if(v!=='settings'&&!h.length)pg.append(el('p','','No sessions yet. Record or import one and it shows up here.'))
+  if(window.SOCIAL?.pages[v])SOCIAL.pages[v](pg)
+  else if(v!=='settings'&&!h.length)pg.append(el('p','','No sessions yet. Record or import one and it shows up here.'))
   else if(v==='history')for(const s of h){
-    const c=el('button','card',`<b>${day(s.t)}</b>${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs<br><small></small>`)
-    c.querySelector('small').textContent=[...new Set(s.lifts)].join(', ')
+    const c=el('button','card',`<b></b>${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs<br><small></small>`)
+    c.querySelector('b').textContent=s.title||day(s.t)
+    c.querySelector('small').textContent=(s.note?s.note+' · ':'')+[...new Set(s.lifts)].join(', ')
     c.onclick=()=>{const d=get(s.id);d?open_(d):alertText(c,'This session could not be read.')}
     const del=el('button','link','Delete')
-    del.onclick=()=>{
+    del.onclick=async()=>{
       if(del.textContent==='Delete'){del.textContent='Tap again to delete';return}
+      try{await SOCIAL.forget(s)}catch(e){SOCIAL.msg(e.message);return}
       put('index',history().filter(x=>x.id!==s.id));native?native.delete(s.id):localStorage.removeItem(s.id)
       if(current?.id===s.id){current=null;layer.clearLayers();out.innerHTML='';document.body.classList.remove('day')}
       go('history')
     }
-    pg.append(c,del)
+    pg.append(c);SOCIAL.actions(s,pg);pg.append(del)
   }
   else if(v==='dashboard'){
     const sum=k=>h.reduce((a,s)=>a+s[k],0),top=k=>Math.max(...h.map(s=>s[k])),tile=(v,k)=>`<div class="card"><b>${v}</b>${k}</div>`
@@ -470,4 +474,4 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script></body></html>
+</script><script src="social.js"></script></body></html>
