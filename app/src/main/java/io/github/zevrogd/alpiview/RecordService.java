@@ -25,7 +25,7 @@ public class RecordService extends Service implements LocationListener {
         nm.createNotificationChannel(new NotificationChannel("rec", "Recording", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "rec")
                 .setContentTitle("AlpiView is recording")
-                .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setSmallIcon(R.drawable.ic_mono)
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .build();
         try {

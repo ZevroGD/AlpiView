@@ -11,7 +11,16 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk AlpiView.apk
-      - run: gh release create build-${{ github.run_number }} AlpiView.apk --title "Build ${{ github.run_number }}" --notes "Test build"
+      - name: Build signed release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          gradle --no-daemon assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk AlpiView.apk
+      - run: gh release create build-${{ github.run_number }} AlpiView.apk --title "Build ${{ github.run_number }}" --notes "Signed release build"
         env: { GH_TOKEN: '${{ github.token }}' }
