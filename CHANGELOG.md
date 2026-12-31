@@ -15,4 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.0.1
-- Release notes are now written for each version and shown in this prompt
