@@ -1,12 +1,12 @@
 const slopeLayer=L.layerGroup().addTo(map),PATH='#a855f7'
 let slopes=acct?get('slopes')||[]:[],edit=null
-const draw=el('button','','✎');draw.id='draw';draw.setAttribute('aria-label','Draw a secret path');document.body.append(draw)
+const draw=el('button','','✎');draw.id='draw';draw.setAttribute('aria-label','Draw a stash');document.body.append(draw)
 
 function paintSlopes(){
   slopeLayer.clearLayers()
   for(const s of slopes){
     if(edit&&edit.id===s.id)continue
-    const tip=line(`${str(s.name)||'Secret path'} · ${str(s.display)}`,'span')
+    const tip=line(`${str(s.name)||'Stash'} · ${str(s.display)}`,'span')
     const l=L.polyline(s.pts,{color:PATH,dashArray:'2 10',weight:6,opacity:.8,bubblingMouseEvents:false}).bindTooltip(tip,{sticky:true}).addTo(slopeLayer)
     l.on('click',e=>{if(edit)addPoint(e.latlng);else if(s.mine)startEdit(s);else l.openTooltip()})
   }
@@ -43,13 +43,13 @@ function startEdit(s){
   document.body.classList.add('editing');paintSlopes()
   editLine=L.polyline([],{weight:6,interactive:false}).addTo(map);dots=L.layerGroup().addTo(map)
   const box=el('div','');box.id='editor'
-  const note=line(s?'Edit your path. Drag points, or tap one to remove it.':'New secret path: tap the map to add points.')
-  const name=field('Name of the path','text',edit.name),acts=el('div','row')
+  const note=line(s?'Edit your stash. Drag points, or tap one to remove it.':'New stash: tap the map to add points.')
+  const name=field('Name of the stash','text',edit.name),acts=el('div','row')
   const act=(label,fn)=>{const b=btn(label,async()=>{try{await fn()}catch(e){note.textContent=e.message}},'');return b}
   acts.append(act('Cancel',stopEdit),act('Undo',()=>{edit.pts.pop();redraw()}),
     act('Save',async()=>{await api('slope_save',{id:edit.id,name:name.value,level:edit.level,points:edit.pts});stopEdit();await syncSlopes()}))
   const top=el('div','top');top.append(note);box.append(top,name,acts)
-  if(s)top.append(dotsButton([['Delete path',async()=>{try{await api('slope_delete',{id:s.id});stopEdit();await syncSlopes()}catch(e){note.textContent=e.message}},true]]))
+  if(s)top.append(dotsButton([['Delete stash',async()=>{try{await api('slope_delete',{id:s.id});stopEdit();await syncSlopes()}catch(e){note.textContent=e.message}},true]]))
   document.body.append(box)
   map.on('click',onTap);redraw()
   if(s)map.fitBounds(edit.pts,{padding:[40,160]})
