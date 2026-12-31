@@ -1,5 +1,5 @@
 // plays the app like a screen recording: a fake finger, real buttons, captions sent to the page around it
-addEventListener('load',()=>{
+addEventListener('DOMContentLoaded',()=>{
   let paused=false
   addEventListener('message',e=>{if(e.data&&'paused' in e.data)paused=e.data.paused})
   const dot=document.createElement('div');dot.id='finger';document.body.append(dot)
@@ -21,10 +21,12 @@ addEventListener('load',()=>{
     say_(3,'Totals and personal bests')
     await open('Dashboard');await scroll(q('#page'),500)
     say_(4,'See where your friends skied')
-    await open('Friends');await wait(900);await tap(byText('.has button.body','Powder'),2800)
+    await open('Friends');await wait(900);await tap(byText('.has button.body','Demo friend'),2800)
     say_(5,'Draw stashes only friends can see')
     await tap(q('#draw'),800)
-    for(const [x,y] of [[110,210],[170,270],[150,350],[240,420]]){await point(x,y);addPoint(map.containerPointToLatLng([x,y]));await wait(350)}
+    const run=DAY.segs.find(s=>s.type==='Run'),way=[0,.2,.4,.6].map(k=>DAY.pts[Math.round(run.a+(run.b-run.a)*k)])
+    map.fitBounds(way.map(p=>[p.lat,p.lon]),{padding:[60,180],animate:false});await wait(500)
+    for(const p of way){const at=map.latLngToContainerPoint([p.lat,p.lon]);await point(at.x,at.y);addPoint({lat:p.lat,lng:p.lon});await wait(300)}
     await wait(1200);await tap(byText('#editor button','Cancel'))
     say_(6,'Make it yours')
     await open('Settings')
