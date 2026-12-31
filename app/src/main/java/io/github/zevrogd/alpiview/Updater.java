@@ -40,9 +40,10 @@ class Updater {
         new Thread(() -> {
             try (InputStream in = open("https://api.github.com/repos/ZevroGD/AlpiView/releases/latest");
                  Scanner text = new Scanner(in, "UTF-8").useDelimiter("\\A")) {
-                int latest = Integer.parseInt(new JSONObject(text.next()).getString("tag_name").replace("build-", ""));
+                JSONObject release = new JSONObject(text.next());
+                int latest = Integer.parseInt(release.getString("tag_name").replace("build-", ""));
                 int mine = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionCode;
-                if (latest > mine) activity.runOnUiThread(() -> ask(latest));
+                if (latest > mine) activity.runOnUiThread(() -> ask(latest, release.optString("name"), release.optString("body")));
             } catch (Exception ignored) {
                 // offline or rate limited: try again at the next opening
             }
@@ -57,10 +58,10 @@ class Updater {
         return c.getInputStream();
     }
 
-    private void ask(int build) {
+    private void ask(int build, String name, String notes) {
         // installing restarts the app, which would cut off a recording
         if (activity.isFinishing() || RecordService.running) return;
-        ((MainActivity) activity).offer(build);
+        ((MainActivity) activity).offer(build, name, notes);
     }
 
     /** Called when the user taps Update in the app's own prompt. */

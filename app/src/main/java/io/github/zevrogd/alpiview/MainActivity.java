@@ -33,10 +33,15 @@ public class MainActivity extends Activity {
     }
 
     /** Shows the update prompt inside the page, waiting if the page is still loading. */
-    void offer(int build) {
-        page.evaluateJavascript("window.showUpdate ? (showUpdate(" + build + "), 1) : 0", shown -> {
-            if (!"1".equals(shown) && !isDestroyed()) page.postDelayed(() -> offer(build), 500);
+    void offer(int build, String name, String notes) {
+        page.evaluateJavascript("window.showUpdate ? (showUpdate(" + build + "," + org.json.JSONObject.quote(name) + "," + org.json.JSONObject.quote(notes) + "), 1) : 0", shown -> {
+            if (!"1".equals(shown) && !isDestroyed()) page.postDelayed(() -> offer(build, name, notes), 500);
         });
+    }
+
+    @JavascriptInterface public String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Exception e) { return ""; }
     }
 
     @JavascriptInterface public void update(int build) { runOnUiThread(() -> updater.start(build)); }
