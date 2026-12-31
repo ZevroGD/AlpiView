@@ -3,5 +3,5 @@ set -e
 rm -rf _site && mkdir -p _site/demo
 cp site/index.html _site/
 cp app/src/main/assets/* _site/demo/
-cp site/demo.js _site/demo/
-sed -i 's|<meta charset="utf-8">|<meta charset="utf-8"><script src="demo.js"></script>|' _site/demo/index.html
+cp site/demo.js site/tour.js _site/demo/
+sed -i 's|<meta charset="utf-8">|<meta charset="utf-8"><script src="demo.js"></script><script src="tour.js"></script>|' _site/demo/index.html

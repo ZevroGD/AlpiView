@@ -17,6 +17,7 @@ function day(daysAgo,n){
   files[id]=JSON.stringify({id,pts,segs})
   return {id,t:start,drop:sum('drop'),m:sum('m'),max:Math.max(...runs.map(r=>r.max)),longest:Math.max(...runs.map(r=>r.m)),runs:runs.length,lifts:segs.filter(s=>s.type==='Lift').map(s=>s.name)}
 }
+files.cfg=JSON.stringify({theme:'light',winter:1,map:'winter'})
 files.index=JSON.stringify([day(1,5),day(6,3),day(13,4)])
 files.account=JSON.stringify({token:'demo',name:'demo',display:'Demo skier',code:'1a2b3c4d'})
 let rec=0
