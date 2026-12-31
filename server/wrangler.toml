@@ -6,3 +6,7 @@ workers_dev = true
 binding = "DB"
 database_name = "alpiview"
 database_id = "DB_ID"
+[[d1_databases]]
+binding = "BACKUP"
+database_name = "alpiview-backup"
+database_id = "BACKUP_ID"

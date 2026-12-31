@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS backups(user INTEGER, id TEXT, size INTEGER, data TEXT, PRIMARY KEY(user,id));

@@ -8,7 +8,9 @@ function paintSlopes(){
     if(edit&&edit.id===s.id)continue
     const tip=line(`${LEVELS[s.level][0]} · ${str(s.display)}`,'span')
     L.polyline(s.pts,{color:'#fff',weight:10,opacity:.7,interactive:false}).addTo(slopeLayer)
-    const l=L.polyline(s.pts,{color:LEVELS[s.level][1],dashArray:'2 10',weight:6,opacity:.8,bubblingMouseEvents:false}).bindTooltip(tip,{sticky:true}).addTo(slopeLayer)
+    L.polyline(s.pts,{color:LEVELS[s.level][1],dashArray:'2 10',weight:6,opacity:.8,interactive:false}).addTo(slopeLayer)
+    // a wide invisible line takes the taps, so a finger does not have to be exact
+    const l=L.polyline(s.pts,{weight:30,opacity:0,bubblingMouseEvents:false}).bindTooltip(tip,{sticky:true}).addTo(slopeLayer)
     l.on('click',e=>{if(edit)addPoint(e.latlng);else if(s.mine)startEdit(s);else l.openTooltip()})
   }
 }

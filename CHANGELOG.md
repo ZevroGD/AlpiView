@@ -14,4 +14,6 @@ Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
 -->
 
-## 1.0.1
+## 1.1.0
+- Online backup of your ski days: ask for it in Settings, then switch it on
+- Stashes are much easier to tap

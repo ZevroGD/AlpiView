@@ -13,11 +13,13 @@ export default {async fetch(req,env){
   try{
     const text=await req.text()
     if(text.length>700000)fail('That is too large to share.',413)
-    return reply(await handle(JSON.parse(text),req,env.DB))
+    return reply(await handle(JSON.parse(text),req,env.DB,env.BACKUP))
   }catch(e){return reply({error:e.status?e.message:'Server error.'},e.status||500)}
 }}
 
-async function handle(q,req,db){
+const OWNER='zevrogd',QUOTA=25e6,TOTAL=400e6
+
+async function handle(q,req,db,backup){
   const run=(sql,...a)=>db.prepare(sql).bind(...a).run()
   const one=(sql,...a)=>db.prepare(sql).bind(...a).first()
   const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results
@@ -38,7 +40,7 @@ async function handle(q,req,db){
     const name=clip(q.name,20).toLowerCase()
     if(!/^[a-z0-9_]{3,20}$/.test(name))fail('Username: 3 to 20 letters, numbers or _.')
     if(!isKey(q.key))fail('Bad request.')
-    if(/admin|alpiview|support|moderator|system|official|root/.test(name))fail('That username is reserved.')
+    if(/zevrogd|admin|alpiview|support|moderator|system|official|root/.test(name))fail('That username is reserved.')
     await limit('signup:'+ip,5,3600000)
     if(await one('SELECT 1 FROM users WHERE name=?',name))fail('That username is taken.')
     const salt=rand(16)
@@ -59,7 +61,32 @@ async function handle(q,req,db){
   const friend=async id=>await one('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))',me.id,id,id,me.id)
   const unlink=id=>run('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)',me.id,id,id,me.id)
 
+  const admin=me.name===OWNER
+  const access=async()=>admin?1:(await one('SELECT ok FROM access WHERE user=?',me.id))?.ok
+  const stored=(sql,...a)=>backup.prepare(sql).bind(...a)
+
   switch(q.action){
+    case 'backup_status':{
+      const ok=await access()
+      return {ok:ok===1,asked:ok===0,ids:(await stored('SELECT id FROM backups WHERE user=?',me.id).all()).results.map(r=>r.id),
+        requests:admin?await all('SELECT u.id,u.display,u.name FROM access x JOIN users u ON u.id=x.user WHERE x.ok=0 LIMIT 50'):[]}
+    }
+    case 'backup_request': await limit('ask:'+me.id,5,86400000);await run('INSERT OR IGNORE INTO access(user) VALUES(?)',me.id);break
+    case 'backup_decide':
+      if(!admin)fail('Not allowed.',403)
+      await run(q.yes===true?'UPDATE access SET ok=1 WHERE user=?':'DELETE FROM access WHERE user=?',Number(q.id));break
+    case 'backup_put':{
+      if(await access()!==1)fail('Online backup is not enabled for this account.',403)
+      if(!/^\d{1,12}$/.test(q.id)||typeof q.data!=='string'||!/^[A-Za-z0-9+/=]{1,650000}$/.test(q.data))fail('That session is too large to back up.',413)
+      await limit('backup:'+me.id,300,3600000)
+      const mine=await stored('SELECT COALESCE(SUM(size),0) AS n FROM backups WHERE user=? AND id<>?',me.id,q.id).first()
+      const every=await stored('SELECT COALESCE(SUM(size),0) AS n FROM backups').first()
+      if(mine.n+q.data.length>QUOTA)fail('Your backup space is full.')
+      if(every.n+q.data.length>TOTAL)fail('The backup server is full.')
+      await stored('INSERT OR REPLACE INTO backups VALUES(?,?,?,?)',me.id,q.id,q.data.length,q.data).run();break
+    }
+    case 'backup_get': return {data:(await stored('SELECT data FROM backups WHERE user=? AND id=?',me.id,String(q.id)).first())?.data}
+    case 'backup_delete': await stored('DELETE FROM backups WHERE user=? AND id=?',me.id,String(q.id)).run();break
     case 'logout': await run('DELETE FROM logins WHERE hash=?',th);break
     case 'rename': await run('UPDATE users SET display=? WHERE id=?',clip(q.display,30)||me.name,me.id);break
     case 'password':{
@@ -71,7 +98,8 @@ async function handle(q,req,db){
     case 'delete':
       await limit('pw:'+me.id,8,900000)
       await check(me,q.key)
-      await db.batch(['DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
+      await stored('DELETE FROM backups WHERE user=?',me.id).run()
+      await db.batch(['DELETE FROM access WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
       break
     case 'add':{
       await limit('add:'+me.id,20,3600000)
@@ -89,6 +117,8 @@ async function handle(q,req,db){
       if(!/^\d{1,12}$/.test(q.id)||typeof q.summary!=='object'||!q.summary||!Array.isArray(q.track?.pts)||q.track.pts.length>3100||!Array.isArray(q.track.segs)||q.track.segs.length>300||JSON.stringify(q.summary).length>6000)fail('Bad request.')
       await limit('share:'+me.id,60,3600000)
       if((await one('SELECT COUNT(*) AS n FROM sessions WHERE user=?',me.id)).n>=150)fail('You have shared the maximum of 150 sessions.')
+      const used=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions WHERE user=? AND id<>?',me.id,q.id)
+      if(used.n+JSON.stringify(q.summary).length+JSON.stringify(q.track).length>QUOTA)fail('Your sharing space is full. Stop sharing an old day first.')
       await run('INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)',me.id,q.id,Number(q.id),JSON.stringify(q.summary),JSON.stringify(q.track));break
     case 'unshare': await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id));break
     case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display,u.name FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
