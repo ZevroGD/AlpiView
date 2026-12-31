@@ -18,12 +18,14 @@ export default {async fetch(req,env){
 }}
 
 const OWNER='zevrogd',QUOTA=25e6,TOTAL=400e6
+// server-wide ceilings, so no number of accounts can fill the database that logins live in
+const SHARED=300e6,STASHES=5000,USERS=2000,SIGNUPS=30
 
 async function handle(q,req,db,backup){
   const run=(sql,...a)=>db.prepare(sql).bind(...a).run()
   const one=(sql,...a)=>db.prepare(sql).bind(...a).first()
   const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results
-  const login=async u=>{const t=rand(32);await run('DELETE FROM logins WHERE expires<?',Date.now());await run('INSERT INTO logins VALUES(?,?,?)',await sha(t),u.id,Date.now()+180*86400000);return {token:t,name:u.name,display:u.display,code:u.code}}
+  const login=async u=>{const t=rand(32);await run('DELETE FROM logins WHERE expires<?',Date.now());await run('DELETE FROM limits WHERE until<?',Date.now());await run('INSERT INTO logins VALUES(?,?,?)',await sha(t),u.id,Date.now()+180*86400000);await run('DELETE FROM logins WHERE user=?1 AND hash NOT IN (SELECT hash FROM logins WHERE user=?1 ORDER BY expires DESC LIMIT 10)',u.id);return {token:t,name:u.name,display:u.display,code:u.code}}
   // counts attempts per key in a time window; guessing and spam run into this
   const limit=async(k,max,ms)=>{
     const now=Date.now()
@@ -43,6 +45,8 @@ async function handle(q,req,db,backup){
     if(/zevrogd|admin|alpiview|support|moderator|system|official|root/.test(name))fail('That username is reserved.')
     await limit('signup:'+ip,5,3600000)
     if(await one('SELECT 1 FROM users WHERE name=?',name))fail('That username is taken.')
+    if((await one('SELECT COUNT(*) AS n FROM users')).n>=USERS)fail('No new accounts can be made right now.')
+    await limit('signup:all',SIGNUPS,86400000)
     const salt=rand(16)
     try{await run('INSERT INTO users(name,display,salt,hash,code) VALUES(?,?,?,?,?)',name,clip(q.display,30)||name,salt,await sha(salt+q.key),rand(4))}
     catch(e){fail('That username is taken.')}
@@ -64,6 +68,8 @@ async function handle(q,req,db,backup){
   const admin=me.name===OWNER
   const access=async()=>admin?1:(await one('SELECT ok FROM access WHERE user=?',me.id))?.ok
   const stored=(sql,...a)=>backup.prepare(sql).bind(...a)
+
+  if(['rename','add','accept','remove','unshare','slope_save','slope_delete','backup_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
 
   switch(q.action){
     case 'backup_status':{
@@ -119,6 +125,8 @@ async function handle(q,req,db,backup){
       if((await one('SELECT COUNT(*) AS n FROM sessions WHERE user=?',me.id)).n>=150)fail('You have shared the maximum of 150 sessions.')
       const used=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions WHERE user=? AND id<>?',me.id,q.id)
       if(used.n+JSON.stringify(q.summary).length+JSON.stringify(q.track).length>QUOTA)fail('Your sharing space is full. Stop sharing an old day first.')
+      const all_=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions')
+      if(all_.n+JSON.stringify(q.track).length>SHARED)fail('The server has no room for more shared days.')
       await run('INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)',me.id,q.id,Number(q.id),JSON.stringify(q.summary),JSON.stringify(q.track));break
     case 'unshare': await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id));break
     case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display,u.name FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
@@ -132,10 +140,11 @@ async function handle(q,req,db,backup){
     case 'slope_save':{
       const p=q.points
       if(!Array.isArray(p)||p.length<2||p.length>500||!p.every(x=>Array.isArray(x)&&x.length===2&&Math.abs(x[0])<=90&&Math.abs(x[1])<=180&&x.every(Number.isFinite)))fail('A stash needs 2 to 500 points.')
-      const args=[clip(q.name,40)||'Stash',[0,1,2].includes(q.level)?q.level:0,JSON.stringify(p)]
+      const args=[clip(q.name,40)||'Stash',[0,1,2].includes(q.level)?q.level:0,JSON.stringify(p.map(x=>x.map(n=>+n.toFixed(5))))]
       if(q.id)await run('UPDATE slopes SET name=?,level=?,points=? WHERE id=? AND user=?',...args,Number(q.id),me.id)
       else{
         if((await one('SELECT COUNT(*) AS n FROM slopes WHERE user=?',me.id)).n>=200)fail('You have reached 200 stashes.')
+        if((await one('SELECT COUNT(*) AS n FROM slopes')).n>=STASHES)fail('The server has no room for more stashes.')
         await run('INSERT INTO slopes(name,level,points,user) VALUES(?,?,?,?)',...args,me.id)
       }
       break
