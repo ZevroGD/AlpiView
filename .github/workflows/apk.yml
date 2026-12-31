@@ -1,6 +1,6 @@
 name: APK
 on:
-  push: { paths-ignore: ['server/**', '.github/workflows/server.yml'] }
+  push: { paths-ignore: ['site/**', '.github/workflows/site.yml', 'server/**', '.github/workflows/server.yml'] }
   workflow_dispatch:
 permissions:
   contents: write
