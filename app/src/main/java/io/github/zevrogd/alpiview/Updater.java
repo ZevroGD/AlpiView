@@ -19,6 +19,8 @@ class Updater {
     static final String RESULT = "alpiview.INSTALL";
     private static final String REPO = "https://github.com/ZevroGD/AlpiView";
     private final Activity activity;
+    // other apps can start this activity, so installer results must prove they come from our own request
+    private final String secret = java.util.UUID.randomUUID().toString();
     private long checked;
     private int waiting; // build to install once "install unknown apps" has been allowed
     private boolean busy;
@@ -92,7 +94,7 @@ class Updater {
                         for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
                         session.fsync(out);
                     }
-                    Intent back = new Intent(activity, MainActivity.class).setAction(RESULT);
+                    Intent back = new Intent(activity, MainActivity.class).setAction(RESULT).putExtra("secret", secret);
                     session.commit(PendingIntent.getActivity(activity, 0, back,
                             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender());
                 }
@@ -105,7 +107,7 @@ class Updater {
 
     /** The installer answers through the activity: show its confirmation screen or report failure. */
     void result(Intent i) {
-        if (!RESULT.equals(i.getAction())) return;
+        if (!RESULT.equals(i.getAction()) || !secret.equals(i.getStringExtra("secret"))) return;
         int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             activity.startActivity((Intent) i.getParcelableExtra(Intent.EXTRA_INTENT));

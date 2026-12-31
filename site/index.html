@@ -18,7 +18,8 @@ iframe{position:absolute;left:0;top:0;width:390px;height:800px;border:0;transfor
 figcaption{font:800 28px "Barlow Condensed","Arial Narrow",system-ui;margin-top:14px;min-height:42px}
 .bar{display:flex;gap:6px;align-items:center;justify-content:center}
 .bar i{width:26px;height:4px;border-radius:2px;background:#ffffff30}
-.bar i.on{background:#ff9d00}
+.bar i{overflow:hidden}
+.bar i::after{content:"";display:block;height:100%;width:calc(var(--f,0)*100%);background:#ff9d00}
 .bar button{font:600 14px Barlow,system-ui;background:none;border:1px solid #ffffff40;color:inherit;border-radius:20px;padding:4px 14px;margin-left:10px;cursor:pointer}
 ul{list-style:none;padding:0;margin:0 0 26px;max-width:460px;color:#b4cbdc}
 li{padding:8px 0;border-top:1px solid #ffffff1f}li b{color:#fff}
@@ -50,9 +51,16 @@ addEventListener('resize',fit);fit()
 addEventListener('message',e=>{
   if(e.source!==app.contentWindow)return
   cap.textContent=e.data.text
-  document.querySelectorAll('.bar i').forEach((b,i)=>b.classList.toggle('on',i<=e.data.scene))
+  scene=e.data.scene;spent=0
+  bars.forEach((b,i)=>b.style.setProperty('--f',i<scene?1:0))
 })
-let paused=false
+let paused=false,scene=-1,spent=0,last=0
+// each bar fills over its scene's usual length; pausing stops it
+const bars=[...document.querySelectorAll('.bar i')],SECS=[4.3,9.2,4.2,3,4.7,5.6,9.5]
+requestAnimationFrame(function fill(ms){
+  if(!paused&&scene>=0){spent+=Math.min(100,ms-last)/1000;bars[scene].style.setProperty('--f',Math.min(1,spent/SECS[scene]))}
+  last=ms;requestAnimationFrame(fill)
+})
 pp.onclick=()=>{paused=!paused;pp.textContent=paused?'Play':'Pause';app.contentWindow.postMessage({paused},'*')}
 // ask GitHub for the newest release, so the button names the build and links its file directly
 fetch('https://api.github.com/repos/ZevroGD/AlpiView/releases/latest').then(r=>r.json()).then(r=>{

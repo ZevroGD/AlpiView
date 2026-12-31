@@ -21,11 +21,16 @@ async function handle(q,req,db){
   const run=(sql,...a)=>db.prepare(sql).bind(...a).run()
   const one=(sql,...a)=>db.prepare(sql).bind(...a).first()
   const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results
-  const login=async u=>{const t=rand(32);await run('INSERT INTO tokens VALUES(?,?)',await sha(t),u.id);return {token:t,name:u.name,display:u.display,code:u.code}}
+  const login=async u=>{const t=rand(32);await run('DELETE FROM logins WHERE expires<?',Date.now());await run('INSERT INTO logins VALUES(?,?,?)',await sha(t),u.id,Date.now()+180*86400000);return {token:t,name:u.name,display:u.display,code:u.code}}
+  // counts attempts per key in a time window; guessing and spam run into this
+  const limit=async(k,max,ms)=>{
+    const now=Date.now()
+    const r=await one('INSERT INTO limits(k,n,until) VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until<?3 THEN 1 ELSE n+1 END, until=CASE WHEN until<?3 THEN ?2 ELSE until END RETURNING n',k,now+ms,now)
+    if(r.n>max)fail('Too many attempts. Try again later.',429)
+  }
+  const ip=req.headers.get('CF-Connecting-IP')||'?'
   const check=async(u,key)=>{
-    if(u&&u.locked>Date.now())fail('Too many attempts. Try again in 15 minutes.',429)
-    if(u&&isKey(key)&&await sha(u.salt+key)===u.hash){await run('UPDATE users SET fails=0 WHERE id=?',u.id);return}
-    if(u)await run('UPDATE users SET fails=fails+1, locked=CASE WHEN fails>=7 THEN ? ELSE 0 END WHERE id=?',Date.now()+900000,u.id)
+    if(u&&isKey(key)&&await sha(u.salt+key)===u.hash)return
     fail('Wrong username or password.',403)
   }
 
@@ -33,36 +38,43 @@ async function handle(q,req,db){
     const name=clip(q.name,20).toLowerCase()
     if(!/^[a-z0-9_]{3,20}$/.test(name))fail('Username: 3 to 20 letters, numbers or _.')
     if(!isKey(q.key))fail('Bad request.')
+    if(/admin|alpiview|support|moderator|system|official|root/.test(name))fail('That username is reserved.')
+    await limit('signup:'+ip,5,3600000)
     if(await one('SELECT 1 FROM users WHERE name=?',name))fail('That username is taken.')
     const salt=rand(16)
-    await run('INSERT INTO users(name,display,salt,hash,code) VALUES(?,?,?,?,?)',name,clip(q.display,30)||name,salt,await sha(salt+q.key),rand(4))
+    try{await run('INSERT INTO users(name,display,salt,hash,code) VALUES(?,?,?,?,?)',name,clip(q.display,30)||name,salt,await sha(salt+q.key),rand(4))}
+    catch(e){fail('That username is taken.')}
     return login(await one('SELECT * FROM users WHERE name=?',name))
   }
   if(q.action==='login'){
+    // per address and name, so a stranger cannot lock you out of your own account
+    await limit('ip:'+ip,40,900000);await limit('login:'+ip+':'+clip(q.name,20).toLowerCase(),8,900000)
     const u=await one('SELECT * FROM users WHERE name=?',clip(q.name,20).toLowerCase())
     await check(u,q.key);return login(u)
   }
 
   const th=await sha((req.headers.get('authorization')||'').slice(7))
-  const me=await one('SELECT users.* FROM tokens JOIN users ON users.id=tokens.user WHERE tokens.hash=?',th)
+  const me=await one('SELECT users.* FROM logins JOIN users ON users.id=logins.user WHERE logins.hash=? AND logins.expires>?',th,Date.now())
   if(!me)fail('Please sign in again.',401)
   const friend=async id=>await one('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))',me.id,id,id,me.id)
   const unlink=id=>run('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)',me.id,id,id,me.id)
 
   switch(q.action){
-    case 'logout': await run('DELETE FROM tokens WHERE hash=?',th);break
+    case 'logout': await run('DELETE FROM logins WHERE hash=?',th);break
     case 'rename': await run('UPDATE users SET display=? WHERE id=?',clip(q.display,30)||me.name,me.id);break
     case 'password':{
-      await check(me,q.key);if(!isKey(q.next))fail('Bad request.')
+      await limit('pw:'+me.id,8,900000);await check(me,q.key);if(!isKey(q.next))fail('Bad request.')
       const salt=rand(16)
       await run('UPDATE users SET salt=?,hash=? WHERE id=?',salt,await sha(salt+q.next),me.id)
-      await run('DELETE FROM tokens WHERE user=? AND hash<>?',me.id,th);break
+      await run('DELETE FROM logins WHERE user=? AND hash<>?',me.id,th);break
     }
     case 'delete':
+      await limit('pw:'+me.id,8,900000)
       await check(me,q.key)
-      await db.batch(['DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM tokens WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
+      await db.batch(['DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
       break
     case 'add':{
+      await limit('add:'+me.id,20,3600000)
       const o=await one('SELECT id FROM users WHERE code=?',clip(q.code,8).toLowerCase())
       if(!o||o.id===me.id)fail('No one else has that code.')
       if(await friend(o.id))fail('You are already friends.')
@@ -74,10 +86,12 @@ async function handle(q,req,db){
     case 'accept': await run('UPDATE friends SET ok=1 WHERE a=? AND b=?',Number(q.id),me.id);break
     case 'remove': await unlink(Number(q.id));break
     case 'share':
-      if(!/^\d{1,12}$/.test(q.id))fail('Bad request.')
+      if(!/^\d{1,12}$/.test(q.id)||typeof q.summary!=='object'||!q.summary||!Array.isArray(q.track?.pts)||q.track.pts.length>3100||!Array.isArray(q.track.segs)||q.track.segs.length>300||JSON.stringify(q.summary).length>6000)fail('Bad request.')
+      await limit('share:'+me.id,60,3600000)
+      if((await one('SELECT COUNT(*) AS n FROM sessions WHERE user=?',me.id)).n>=150)fail('You have shared the maximum of 150 sessions.')
       await run('INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)',me.id,q.id,Number(q.id),JSON.stringify(q.summary),JSON.stringify(q.track));break
     case 'unshare': await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id));break
-    case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
+    case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display,u.name FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
     case 'track':{
       if(!await friend(Number(q.user)))fail('Not shared with you.',403)
       const r=await one('SELECT track FROM sessions WHERE user=? AND id=?',Number(q.user),String(q.id))

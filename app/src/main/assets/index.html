@@ -110,7 +110,11 @@ button:active,label.btn:active{transform:scale(.96)}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
 input.card{color:var(--ink);font:16px system-ui,sans-serif}
-.snowy{filter:brightness(1.15) contrast(.92)}
+#nav div{will-change:transform}
+#prof{touch-action:none}
+#replay{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+#replay span{flex:1;font-variant-numeric:tabular-nums;font-weight:600}
+#replay button{min-height:40px;min-width:56px;padding:0 10px}
 #draw{position:fixed;z-index:1500;top:64px;left:10px;width:46px;min-height:46px;padding:0;font-size:20px}
 #editor{position:fixed;z-index:2500;left:10px;right:10px;bottom:14px;background:var(--snow);border-radius:20px;padding:14px;box-shadow:0 6px 24px #0006;animation:rise .3s}
 #editor p{margin:0 0 8px}
@@ -310,7 +314,8 @@ function apply(){
   native?.bars(c[0],name==='light'||name==='glacier')
   if(tiles)tiles.remove()
   const winter=cfg.map==='winter'
-  tiles=L.layerGroup([L.tileLayer(MAPS[cfg.map][0],{attribution:MAPS[cfg.map][1],maxZoom:18,maxNativeZoom:winter?16:18,className:winter?'snowy':''})]).addTo(map)
+  const url=winter&&name!=='light'&&name!=='glacier'?MAPS.winter[0].replace('World_Hillshade','World_Hillshade_Dark'):MAPS[cfg.map][0]
+  tiles=L.layerGroup([L.tileLayer(url,{attribution:MAPS[cfg.map][1],maxZoom:18,maxNativeZoom:winter?16:18})]).addTo(map)
   if(winter)tiles.addLayer(L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18}))
 }
 
@@ -548,4 +553,4 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="update.js"></script></body></html>
+</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="update.js"></script><script src="replay.js"></script></body></html>

@@ -1,4 +1,4 @@
-const slopeLayer=L.layerGroup().addTo(map),PATH='#a855f7'
+const slopeLayer=L.layerGroup().addTo(map),LEVELS=[['Easy','#0a6cff'],['Medium','#e5322d'],['Hard','#111111']]
 let slopes=acct?get('slopes')||[]:[],edit=null
 const draw=el('button','','✎');draw.id='draw';draw.setAttribute('aria-label','Draw a stash');document.body.append(draw)
 
@@ -6,8 +6,9 @@ function paintSlopes(){
   slopeLayer.clearLayers()
   for(const s of slopes){
     if(edit&&edit.id===s.id)continue
-    const tip=line(`${str(s.name)||'Stash'} · ${str(s.display)}`,'span')
-    const l=L.polyline(s.pts,{color:PATH,dashArray:'2 10',weight:6,opacity:.8,bubblingMouseEvents:false}).bindTooltip(tip,{sticky:true}).addTo(slopeLayer)
+    const tip=line(`${LEVELS[s.level][0]} · ${str(s.display)}`,'span')
+    L.polyline(s.pts,{color:'#fff',weight:10,opacity:.7,interactive:false}).addTo(slopeLayer)
+    const l=L.polyline(s.pts,{color:LEVELS[s.level][1],dashArray:'2 10',weight:6,opacity:.8,bubblingMouseEvents:false}).bindTooltip(tip,{sticky:true}).addTo(slopeLayer)
     l.on('click',e=>{if(edit)addPoint(e.latlng);else if(s.mine)startEdit(s);else l.openTooltip()})
   }
 }
@@ -24,7 +25,7 @@ async function syncSlopes(){
 let editLine,dots
 const addPoint=ll=>{if(edit.pts.length<500){edit.pts.push([ll.lat,ll.lng]);redraw()}}
 function redraw(){
-  editLine.setLatLngs(edit.pts).setStyle({color:PATH})
+  editLine.setLatLngs(edit.pts).setStyle({color:LEVELS[edit.level][1]})
   dots.clearLayers()
   edit.pts.forEach((p,i)=>{
     const m=L.marker(p,{draggable:true,icon:L.divIcon({className:'dot',iconSize:[22,22]})}).addTo(dots)
@@ -44,11 +45,12 @@ function startEdit(s){
   editLine=L.polyline([],{weight:6,interactive:false}).addTo(map);dots=L.layerGroup().addTo(map)
   const box=el('div','');box.id='editor'
   const note=line(s?'Edit your stash. Drag points, or tap one to remove it.':'New stash: tap the map to add points.')
-  const name=field('Name of the stash','text',edit.name),acts=el('div','row')
+  const levels=el('div','row'),acts=el('div','row')
   const act=(label,fn)=>{const b=btn(label,async()=>{try{await fn()}catch(e){note.textContent=e.message}},'');return b}
+  LEVELS.forEach(([n],i)=>{const b=act(n,()=>{edit.level=i;[...levels.children].forEach((c,j)=>c.classList.toggle('on',i===j));redraw()});b.className=i===edit.level?'on':'';levels.append(b)})
   acts.append(act('Cancel',stopEdit),act('Undo',()=>{edit.pts.pop();redraw()}),
-    act('Save',async()=>{await api('slope_save',{id:edit.id,name:name.value,level:edit.level,points:edit.pts});stopEdit();await syncSlopes()}))
-  const top=el('div','top');top.append(note);box.append(top,name,acts)
+    act('Save',async()=>{await api('slope_save',{id:edit.id,level:edit.level,points:edit.pts});stopEdit();await syncSlopes()}))
+  const top=el('div','top');top.append(note);box.append(top,levels,acts)
   if(s)top.append(dotsButton([['Delete stash',async()=>{try{await api('slope_delete',{id:s.id});stopEdit();await syncSlopes()}catch(e){note.textContent=e.message}},true]]))
   document.body.append(box)
   map.on('click',onTap);redraw()

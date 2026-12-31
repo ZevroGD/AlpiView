@@ -113,6 +113,15 @@ public class MainActivity extends Activity {
         page = web;
         web.setFitsSystemWindows(true);
         web.addJavascriptInterface(this, "App");
+        // the page can use the App bridge, so no other page may ever be loaded here: links open in the browser
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if ("https".equals(r.getUrl().getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
+                }
+                return true;
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             // without this, a video that has not started yet shows Android's grey play picture
             @Override public Bitmap getDefaultVideoPoster() {

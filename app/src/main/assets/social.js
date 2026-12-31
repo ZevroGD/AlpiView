@@ -20,7 +20,7 @@ async function derive(name,pass){
 const num=v=>Number(v)||0,str=v=>String(v??'').slice(0,200)
 const cleanSum=s=>({id:str(s.id),t:num(s.t),drop:num(s.drop),m:num(s.m),runs:num(s.runs),max:num(s.max),title:str(s.title),note:str(s.note)})
 const cleanTrack=d=>({id:'friend',pts:d.pts.map(p=>({lat:num(p[0]),lon:num(p[1]),ele:num(p[2]),t:num(p[3])})),
-  segs:d.segs.map(s=>({type:s.type==='Run'?'Run':'Lift',name:str(s.name),a:num(s.a),b:num(s.b),m:num(s.m),secs:num(s.secs),drop:num(s.drop),max:num(s.max),avg:num(s.avg),turns:num(s.turns)}))})
+  segs:d.segs.map(s=>({type:s.type==='Run'?'Run':'Lift',name:str(s.name),a:Math.max(0,Math.min(d.pts.length-1,Math.floor(num(s.a)))),b:Math.max(0,Math.min(d.pts.length-1,Math.floor(num(s.b)))),m:num(s.m),secs:num(s.secs),drop:num(s.drop),max:num(s.max),avg:num(s.avg),turns:num(s.turns)}))})
 function pack(d){
   const step=Math.max(1,Math.ceil(d.pts.length/3000)),pts=[]
   for(let i=0;i<d.pts.length;i+=step){const p=d.pts[i];pts.push([+p.lat.toFixed(5),+p.lon.toFixed(5),Math.round(p.ele),Math.round(p.t)])}
@@ -104,7 +104,7 @@ window.SOCIAL={
           btn('Accept',async()=>{await api('accept',{id:p.id});go('friends')},'go'),dotsButton([['Decline',()=>remove(p),true]])]}))
         group('Their days',feed.list,r=>{
           const s=cleanSum(JSON.parse(r.summary))
-          return card(`${str(r.display)} · ${s.title||day(s.t)}`,`${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs · top ${speed(s.max)} ${su()}${s.note?' · '+s.note:''}`,
+          return card(`${str(r.display)} (@${str(r.name)}) · ${s.title||day(s.t)}`,`${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs · top ${speed(s.max)} ${su()}${s.note?' · '+s.note:''}`,
             {av:r.display,tap:async()=>{const t=await api('track',{user:r.user,id:r.id});open_(cleanTrack(t.track));say(`${str(r.display)}’s day`)}})
         })
         group('Friends',f.list.filter(p=>p.ok),p=>card(str(p.display),'@'+str(p.name),{av:p.display,right:[dotsButton([['Remove friend',()=>remove(p),true]])]}))
