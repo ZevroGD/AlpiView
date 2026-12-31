@@ -323,20 +323,20 @@ function apply(){
 function parse(text){
   const x=new DOMParser().parseFromString(text,'text/xml'),all=(e,t)=>e.getElementsByTagNameNS('*',t)
   const val=(e,t)=>all(e,t)[0]?.textContent
-  const gpx=[...all(x,'trkpt')].map(e=>({lat:+e.getAttribute('lat'),lon:+e.getAttribute('lon'),t:Date.parse(val(e,'time'))/1000}))
+  const gpx=[...all(x,'trkpt')].map(e=>({lat:+e.getAttribute('lat'),lon:+e.getAttribute('lon'),t:Date.parse(val(e,'time'))/1000,gps:parseFloat(val(e,'ele'))}))
   const pts=gpx.length?gpx:[...all(x,'Trackpoint')].map(e=>({lat:+(val(e,'LatitudeDegrees')??NaN),lon:+(val(e,'LongitudeDegrees')??NaN),t:Date.parse(val(e,'Time'))/1000}))
   return pts.filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&isFinite(p.t))
 }
 
-async function elevate(pts){
+async function elevate(pts,tell=say){
   const s=[0];let d=0,total=0;const along=[0]
   for(let i=1;i<pts.length;i++){const step=dist(pts[i-1],pts[i]);total+=step;d+=step;along.push(total);if(d>=30){s.push(i);d=0}}
   if(s[s.length-1]!==pts.length-1)s.push(pts.length-1)
   const h=[]
   for(let i=0;i<s.length;i+=100){
-    say(`Terrain height ${i}/${s.length}…`)
+    tell(`Terrain height ${i}/${s.length}…`)
     const c=s.slice(i,i+100),q=k=>c.map(j=>pts[j][k].toFixed(5)).join()
-    const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${q('lat')}&longitude=${q('lon')}`)
+    const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${q('lat')}&longitude=${q('lon')}`,{signal:AbortSignal.timeout(30000)})
     if(!r.ok) throw Error('Elevation service answered '+r.status)
     h.push(...(await r.json()).elevation)
   }
@@ -351,7 +351,7 @@ async function liftLines(pts){
   let s=90,w=180,n=-90,e=-180
   for(const p of pts){s=Math.min(s,p.lat);n=Math.max(n,p.lat);w=Math.min(w,p.lon);e=Math.max(e,p.lon)}
   const q=`[out:json];way[aerialway~"cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet"](${s-.005},${w-.005},${n+.005},${e+.005});out geom;`
-  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})})
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(60000)})
   if(!r.ok) throw Error(r.status)
   return (await r.json()).elements.map(w=>({name:w.tags.name||w.tags.aerialway,geo:w.geometry}))
 }
@@ -364,17 +364,27 @@ const summary=d=>{
 }
 const history=()=>get('index')||[]
 
+// GPS height is noisy, so it is only the backup for when the terrain service fails
+function gpsHeight(pts){
+  let last=pts.find(p=>isFinite(p.gps))?.gps
+  if(last===undefined) throw Error('This recording has no GPS height.')
+  const h=pts.map(p=>isFinite(p.gps)?last=p.gps:last)
+  pts.forEach((p,i)=>{const w=h.slice(Math.max(0,i-10),i+11);p.ele=w.reduce((a,x)=>a+x,0)/w.length})
+}
+async function build(pts,useGps,tell){
+  if(pts.length<30) throw Error('That track has too few GPS points to analyse.')
+  if(useGps) gpsHeight(pts); else await elevate(pts,tell)
+  tell('Looking up lifts…')
+  let lifts=[],note=''
+  try{lifts=await liftLines(pts)}catch(e){note='Lift map unavailable, so lift detection is rougher.'}
+  return {note,d:{id:String(Math.round(pts[0].t)),segs:analyse(pts,lifts),pts:pts.map(({lat,lon,ele,t})=>({lat,lon,ele,t}))}}
+}
+const save=d=>put(d.id,d)&&put('index',[{...history().find(h=>h.id===d.id),...summary(d)},...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
 async function load(text){
   try{
     go('map');say('Reading track…')
-    const pts=parse(text)
-    if(pts.length<30) throw Error('That track has too few GPS points to analyse.')
-    await elevate(pts)
-    say('Looking up lifts…')
-    let lifts=[],note=''
-    try{lifts=await liftLines(pts)}catch(e){note='Lift map unavailable, so lift detection is rougher.'}
-    const d={id:String(Math.round(pts[0].t)),segs:analyse(pts,lifts),pts:pts.map(({lat,lon,ele,t})=>({lat,lon,ele,t}))}
-    const saved=put(d.id,d)&&put('index',[{...history().find(h=>h.id===d.id),...summary(d)},...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
+    const {d,note}=await build(parse(text),false,say)
+    const saved=save(d)
     open_(d);say(saved?note:'Could not save this session. Storage may be full.')
   }catch(e){say(e.message)}
 }
@@ -554,4 +564,4 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="update.js"></script><script src="replay.js"></script></body></html>
+</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="pending.js"></script><script src="update.js"></script><script src="replay.js"></script></body></html>

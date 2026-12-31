@@ -45,7 +45,8 @@ public class RecordService extends Service implements LocationListener {
     @Override public void onLocationChanged(Location l) {
         if (l.getAccuracy() > 40) return;
         try (FileWriter w = new FileWriter(file(this), true)) {
-            w.write("<trkpt lat=\"" + l.getLatitude() + "\" lon=\"" + l.getLongitude() + "\"><time>"
+            w.write("<trkpt lat=\"" + l.getLatitude() + "\" lon=\"" + l.getLongitude() + "\">"
+                    + (l.hasAltitude() ? "<ele>" + l.getAltitude() + "</ele>" : "") + "<time>"
                     + Instant.ofEpochMilli(l.getTime()) + "</time></trkpt>\n");
         } catch (IOException ignored) { }
     }

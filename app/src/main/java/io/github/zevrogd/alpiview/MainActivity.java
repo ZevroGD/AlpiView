@@ -177,6 +177,47 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public boolean recording() { return RecordService.running; }
 
+    // raw recordings stay on the phone; "done" marks the ones already turned into sessions
+    private java.util.Set<String> done() {
+        return new java.util.HashSet<>(getSharedPreferences("rec", 0).getStringSet("done", new java.util.HashSet<>()));
+    }
+
+    @JavascriptInterface public String recordings() {
+        java.util.Set<String> done = done();
+        String active = RecordService.running ? RecordService.file(this).getName() : "";
+        org.json.JSONArray out = new org.json.JSONArray();
+        String[] names = getFilesDir().list();
+        if (names != null) for (String n : names)
+            if (n.matches("rec-[0-9]+") && !done.contains(n) && !n.equals(active)) out.put(n);
+        return out.toString();
+    }
+
+    @JavascriptInterface public String raw(String name) {
+        if (!name.matches("rec-[0-9]+")) return "";
+        try {
+            String body = new String(Files.readAllBytes(new File(getFilesDir(), name).toPath()), "UTF-8");
+            return "<gpx><trk><trkseg>" + body + "</trkseg></trk></gpx>";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface public void processed(String name) {
+        java.util.Set<String> done = done();
+        done.add(name);
+        getSharedPreferences("rec", 0).edit().putStringSet("done", done).apply();
+    }
+
+    @JavascriptInterface public void discard(String name) {
+        if (name.matches("rec-[0-9]+")) new File(getFilesDir(), name).delete();
+    }
+
+    /** The app's system page, where HyperOS keeps its battery saver and autostart switches. */
+    @JavascriptInterface public void appSettings() {
+        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
+    }
+
     @JavascriptInterface public String track() {
         try {
             String body = new String(Files.readAllBytes(RecordService.file(this).toPath()), "UTF-8");
