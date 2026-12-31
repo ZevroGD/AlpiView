@@ -19,4 +19,4 @@ const {analyse,elevate,liftLines,summary}=new Function('fetch','say',code+';retu
   d.summary=summary(d)
   fs.writeFileSync(process.argv[2],'window.DAY='+JSON.stringify(d))
   console.log(`::notice::${d.summary.runs} runs, ${d.summary.lifts.join(' / ')}, ${Math.round(d.summary.drop)} m down`)
-})()
+})().catch(e=>{console.log(`::error::${e.message} ${e.cause?.code||""}`);process.exit(1)})
