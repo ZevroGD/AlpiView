@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.*;
@@ -54,9 +55,24 @@ public class MainActivity extends Activity {
             getWindow().setStatusBarColor(c);
             getWindow().setNavigationBarColor(c);
             getWindow().getDecorView().setBackgroundColor(c);
+            // remember the theme, so the next start is painted in it from the first frame
+            getPreferences(MODE_PRIVATE).edit().putInt("bg", c).apply();
+            if (Build.VERSION.SDK_INT >= 33) getSplashScreen().setSplashScreenTheme(themeFor(c));
+            page.setBackgroundColor(c);
+            page.setVisibility(View.VISIBLE);
             getWindow().getDecorView().setSystemUiVisibility(light
                     ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         });
+    }
+
+    private static int themeFor(int color) {
+        switch (color) {
+            case 0xFF14222E: return R.style.Night;
+            case 0xFF000000: return R.style.Black;
+            case 0xFFDFF1F4: return R.style.Glacier;
+            case 0xFF2A1B33: return R.style.Alpen;
+            default: return R.style.Snow;
+        }
     }
 
     private File data(String name) {
@@ -79,6 +95,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void delete(String name) { data(name).delete(); }
 
     @Override protected void onCreate(Bundle b) {
+        int bg = getPreferences(MODE_PRIVATE).getInt("bg", 0xFF14222E);
+        setTheme(themeFor(bg));
         super.onCreate(b);
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
@@ -106,6 +124,10 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        // hidden until the page has applied its theme; the timeout is only a safety net
+        web.setBackgroundColor(bg);
+        web.setVisibility(View.INVISIBLE);
+        web.postDelayed(() -> web.setVisibility(View.VISIBLE), 3000);
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }

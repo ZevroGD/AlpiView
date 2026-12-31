@@ -87,11 +87,11 @@ async function handle(q,req,db){
     case 'slopes': return {list:await all('SELECT s.id,s.name,s.level,s.points,u.display,s.user=?1 AS mine FROM slopes s JOIN users u ON u.id=s.user WHERE s.user=?1 OR EXISTS(SELECT 1 FROM friends f WHERE f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)))',me.id)}
     case 'slope_save':{
       const p=q.points
-      if(!Array.isArray(p)||p.length<2||p.length>500||!p.every(x=>Array.isArray(x)&&x.length===2&&Math.abs(x[0])<=90&&Math.abs(x[1])<=180&&x.every(Number.isFinite)))fail('A Wegele needs 2 to 500 points.')
-      const args=[clip(q.name,40)||'Wegele',[0,1,2].includes(q.level)?q.level:0,JSON.stringify(p)]
+      if(!Array.isArray(p)||p.length<2||p.length>500||!p.every(x=>Array.isArray(x)&&x.length===2&&Math.abs(x[0])<=90&&Math.abs(x[1])<=180&&x.every(Number.isFinite)))fail('A path needs 2 to 500 points.')
+      const args=[clip(q.name,40)||'Secret path',[0,1,2].includes(q.level)?q.level:0,JSON.stringify(p)]
       if(q.id)await run('UPDATE slopes SET name=?,level=?,points=? WHERE id=? AND user=?',...args,Number(q.id),me.id)
       else{
-        if((await one('SELECT COUNT(*) AS n FROM slopes WHERE user=?',me.id)).n>=200)fail('You have reached 200 Wegelen.')
+        if((await one('SELECT COUNT(*) AS n FROM slopes WHERE user=?',me.id)).n>=200)fail('You have reached 200 paths.')
         await run('INSERT INTO slopes(name,level,points,user) VALUES(?,?,?,?)',...args,me.id)
       }
       break
