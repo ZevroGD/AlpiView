@@ -15,5 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.1.0
-- Online backup of your ski days: ask for it in Settings, then switch it on
-- Stashes are much easier to tap
