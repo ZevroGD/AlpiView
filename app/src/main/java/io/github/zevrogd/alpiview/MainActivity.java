@@ -18,6 +18,18 @@ public class MainActivity extends Activity {
     private WebView page;
     private final Updater updater = new Updater(this);
 
+    private PermissionRequest camera;
+
+    @Override public void onRequestPermissionsResult(int req, String[] names, int[] results) {
+        if (req != 3 || camera == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            camera.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else {
+            camera.deny();
+        }
+        camera = null;
+    }
+
     @Override protected void onStart() {
         super.onStart();
         updater.check();
@@ -74,6 +86,18 @@ public class MainActivity extends Activity {
         web.setFitsSystemWindows(true);
         web.addJavascriptInterface(this, "App");
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                // the only page is our own, and the camera is all it may ask for (QR scanner)
+                if (!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                    r.deny();
+                } else if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    camera = r;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, 3);
+                }
+            }
+
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (picker != null) picker.onReceiveValue(null);
                 picker = cb;

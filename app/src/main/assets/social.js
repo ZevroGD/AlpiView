@@ -94,7 +94,7 @@ window.SOCIAL={
       if(!acct){pg.append(line('Sign in to add friends and see their days.'),btn('Sign in or create an account',()=>go('account'),'go wide'));return}
       const head=pg.firstChild,code=field('Friend’s code'),add=el('div','inline')
       add.append(code,btn('Add',async()=>{await api('add',{code:code.value});go('friends')},'go'))
-      pg.append(add,line(`Your code: ${acct.code}`))
+      pg.append(add,qrRow())
       try{
         const [f,feed]=await Promise.all([api('friends'),api('feed')])
         if(!head.isConnected)return

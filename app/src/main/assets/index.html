@@ -142,6 +142,12 @@ body.day #grip{padding:16px 0 14px}
 #menu button.bad{color:#e5322d}
 #editor .top{display:flex;align-items:center;gap:8px}
 #editor .top p{flex:1}
+.half{flex:1}
+#qr{position:fixed;inset:0;z-index:5500;background:var(--snow);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center;animation:fade .2s}
+#qr .pic{width:100%;max-width:320px;border-radius:18px;overflow:hidden;background:#fff;aspect-ratio:1;object-fit:cover}
+#qr svg{display:block;width:100%;height:100%}
+#qr b{font:700 24px ui-monospace,monospace;letter-spacing:3px}
+#qr .wide{max-width:320px}
 </style></head><body>
 <button id="burger" aria-label="Menu">☰</button>
 <nav id="nav" hidden><div></div></nav>
@@ -502,4 +508,4 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script></body></html>
+</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script></body></html>
