@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.0
+- New version numbering: 1.0.1 for fixes, 1.1.0 for new features
+
 ## 0.19
 - Version number shown in Settings
 - Update prompt shows what changed
