@@ -1,12 +1,12 @@
 const slopeLayer=L.layerGroup().addTo(map),LEVELS=[['Blue','#0a6cff'],['Red','#e5322d'],['Black','#111111']]
 let slopes=acct?get('slopes')||[]:[],edit=null
-const draw=el('button','','✎');draw.id='draw';draw.setAttribute('aria-label','Draw a slope');document.body.append(draw)
+const draw=el('button','','✎');draw.id='draw';draw.setAttribute('aria-label','Draw a Wegele');document.body.append(draw)
 
 function paintSlopes(){
   slopeLayer.clearLayers()
   for(const s of slopes){
     if(edit&&edit.id===s.id)continue
-    const tip=line(`${str(s.name)} · ${str(s.display)}`,'span')
+    const tip=line(`${str(s.name)||'Wegele'} · ${str(s.display)}`,'span')
     const l=L.polyline(s.pts,{color:LEVELS[s.level][1],weight:6,opacity:.8,bubblingMouseEvents:false}).bindTooltip(tip,{sticky:true}).addTo(slopeLayer)
     l.on('click',e=>{if(edit)addPoint(e.latlng);else if(s.mine)startEdit(s);else l.openTooltip()})
   }
@@ -43,14 +43,14 @@ function startEdit(s){
   document.body.classList.add('editing');paintSlopes()
   editLine=L.polyline([],{weight:6,interactive:false}).addTo(map);dots=L.layerGroup().addTo(map)
   const box=el('div','');box.id='editor'
-  const note=line('Tap the map to add points. Drag to move, tap a point to remove it.')
-  const name=field('Slope name','text',edit.name),levels=el('div','row'),acts=el('div','row')
+  const note=line(s?'Edit your Wegele. Drag points, or tap one to remove it.':'New secret Wegele: tap the map to add points.')
+  const name=field('Name of the Wegele','text',edit.name),levels=el('div','row'),acts=el('div','row')
   const act=(label,fn)=>{const b=btn(label,async()=>{try{await fn()}catch(e){note.textContent=e.message}},'');return b}
   LEVELS.forEach(([n],i)=>{const b=act(n,()=>{edit.level=i;[...levels.children].forEach((c,j)=>c.classList.toggle('on',j===i));redraw()});b.className=i===edit.level?'on':'';levels.append(b)})
   acts.append(act('Cancel',stopEdit),act('Undo',()=>{edit.pts.pop();redraw()}),
     act('Save',async()=>{await api('slope_save',{id:edit.id,name:name.value,level:edit.level,points:edit.pts});stopEdit();await syncSlopes()}))
-  box.append(note,name,levels,acts)
-  if(s){const del=act('Delete slope',async()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Tap again to delete';return}await api('slope_delete',{id:s.id});stopEdit();await syncSlopes()});del.className='link';box.append(del)}
+  const top=el('div','top');top.append(note);box.append(top,name,levels,acts)
+  if(s)top.append(dotsButton([['Delete Wegele',async()=>{try{await api('slope_delete',{id:s.id});stopEdit();await syncSlopes()}catch(e){note.textContent=e.message}},true]]))
   document.body.append(box)
   map.on('click',onTap);redraw()
   if(s)map.fitBounds(edit.pts,{padding:[40,160]})
@@ -58,7 +58,7 @@ function startEdit(s){
 draw.onclick=()=>acct?startEdit():go('account')
 
 const backBefore=window.back
-window.back=()=>{if(edit){stopEdit();return true}return backBefore()}
+window.back=()=>{if($('menu')){$('menu').remove();return true}if(edit){stopEdit();return true}return backBefore()}
 // refresh whenever the map comes back, e.g. after signing in or adding a friend
 const goBefore=go
 go=v=>{goBefore(v);if(v==='map')syncSlopes()}

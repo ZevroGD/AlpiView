@@ -37,62 +37,100 @@ const btn=(label,fn,cls='card')=>{
 const msg=t=>{let m=$('msg');if(!m){m=el('p','');m.id='msg';$('page').querySelector('h1').after(m)}m.textContent=t;$('page').scrollTo({top:0,behavior:'smooth'})}
 const field=(label,type='text',value='')=>{const i=el('input','card');i.type=type;i.placeholder=label;i.setAttribute('aria-label',label);i.value=value;i.autocapitalize='off';return i}
 const line=(text,tag='p')=>{const e=el(tag,'');e.textContent=text;return e}
-// taps twice before doing anything destructive
-const sure=(label,fn)=>btn(label,b=>{if(b.dataset.ok)return fn();b.dataset.ok=1;b.textContent='Tap again to confirm'},'link')
+// three dot menu: rows are [label, action, destructive]; destructive ones need a second tap
+function openMenu(rows){
+  const back=el('div',''),box=el('div','');back.id='menu';back.append(box)
+  back.onclick=e=>{if(e.target===back)back.remove()}
+  for(const [label,fn,bad] of rows){
+    const b=btn(label,async()=>{
+      if(bad&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Tap again: '+label.toLowerCase();return}
+      back.remove();await fn()
+    },bad?'bad':'')
+    box.append(b)
+  }
+  document.body.append(back)
+}
+const dotsButton=rows=>{const b=btn('⋮',()=>openMenu(rows),'dots');b.setAttribute('aria-label','More options');return b}
+// one card: optional avatar, tappable text, then whatever goes on the right
+function card(title,sub,{av,tap,right=[],body}={}){
+  const c=el('div','card has')
+  if(av)c.append(line((str(av)[0]||'?').toUpperCase(),'span')),c.lastChild.className='av'
+  if(!body){body=el(tap?'button':'div','body');body.append(line(title,'b'),line(sub,'span'));if(tap)body.onclick=async()=>{try{await tap()}catch(e){msg(e.message)}}}
+  c.append(body,...right);return c
+}
 
+let joining=false
 window.SOCIAL={
+  msg,
   pages:{
     account(pg){
       if(!acct){
-        const n=field('Username'),p=field('Password (8+ characters)','password'),d=field('Display name (new accounts)')
-        const enter=action=>async()=>{msg('One moment…');setAcct(await api(action,{name:n.value,display:d.value,key:await derive(n.value,p.value)}));go('account')}
-        pg.append(line('There is no password reset yet, so keep your password somewhere safe.'),n,p,btn('Sign in',enter('login')),d,btn('Create account',enter('signup')))
-        return
+        const tabs=el('div','sl wide'),form=el('div','group')
+        tabs.style.setProperty('--n',2)
+        const paint=()=>{
+          tabs.style.setProperty('--i',joining?1:0);[...tabs.children].forEach((b,i)=>b.classList.toggle('on',!!i===joining))
+          const n=field('Username'),d=field('Display name'),p=field('Password (8+ characters)','password')
+          form.replaceChildren(n,...(joining?[d]:[]),p,btn(joining?'Create account':'Sign in',async()=>{
+            msg('One moment…');setAcct(await api(joining?'signup':'login',{name:n.value,display:d.value,key:await derive(n.value,p.value)}));go('account')},'go wide'))
+        }
+        for(const [i,t] of ['Sign in','New account'].entries())tabs.append(btn(t,()=>{joining=!!i;paint()},''))
+        paint();pg.append(tabs,form,line('No password reset yet, so keep your password somewhere safe.'));return
       }
+      const danger=el('div','group');danger.hidden=true
+      const pw=field('Current password','password')
+      danger.append(pw,btn('Delete account for good',async()=>{await api('delete',{key:await derive(acct.name,pw.value)});setAcct(null);put('index',history().map(h=>({...h,shared:''})));go('account')},'go wide'))
+      const who=card(acct.display,'@'+acct.name,{av:acct.display,right:[dotsButton([
+        ['Sign out',async()=>{await api('logout').catch(()=>{});setAcct(null);go('account')}],
+        ['Delete account',()=>{danger.hidden=false;danger.scrollIntoView({behavior:'smooth'})}]])]})
+      const code=card('','',{body:line(acct.code,'span'),right:[btn('Copy',async b=>{await navigator.clipboard.writeText(acct.code);b.textContent='Copied'},'go')]})
+      code.querySelector('span').className='body code'
       const d=field('Display name','text',acct.display),old=field('Current password','password'),next=field('New password','password')
-      pg.append(line(`Signed in as ${acct.name}`),line('Your friend code','h2'),line(acct.code,'h2'),d,
-        btn('Save name',async()=>{await api('rename',{display:d.value});setAcct({...acct,display:d.value.trim()||acct.display});msg('Saved.')}),
-        line('Password and account','h2'),old,next,
-        btn('Change password',async()=>{await api('password',{key:await derive(acct.name,old.value),next:await derive(acct.name,next.value)});old.value=next.value='';msg('Password changed.')}),
-        btn('Sign out',async()=>{await api('logout').catch(()=>{});setAcct(null);go('account')}),
-        sure('Delete account (needs current password)',async()=>{await api('delete',{key:await derive(acct.name,old.value)});setAcct(null);put('index',history().map(h=>({...h,shared:''})));go('account')}))
+      const profile=el('div','group'),secure=el('div','group')
+      profile.append(d,btn('Save name',async()=>{await api('rename',{display:d.value});setAcct({...acct,display:d.value.trim()||acct.display});go('account')},'go wide'))
+      secure.append(old,next,btn('Change password',async()=>{await api('password',{key:await derive(acct.name,old.value),next:await derive(acct.name,next.value)});old.value=next.value='';msg('Password changed.')},'go wide'))
+      pg.append(who,line('Your friend code','h2'),code,line('Profile','h2'),profile,line('Password','h2'),secure,danger)
     },
     async friends(pg){
-      if(!acct){pg.append(line('Sign in to add friends and see their days.'),btn('Sign in or create an account',()=>go('account')));return}
-      const head=pg.firstChild,code=field('Friend’s code')
-      pg.append(line(`Your code: ${acct.code}`),code,btn('Add friend',async()=>{await api('add',{code:code.value});go('friends')}))
+      if(!acct){pg.append(line('Sign in to add friends and see their days.'),btn('Sign in or create an account',()=>go('account'),'go wide'));return}
+      const head=pg.firstChild,code=field('Friend’s code'),add=el('div','inline')
+      add.append(code,btn('Add',async()=>{await api('add',{code:code.value});go('friends')},'go'))
+      pg.append(add,line(`Your code: ${acct.code}`))
       try{
         const [f,feed]=await Promise.all([api('friends'),api('feed')])
         if(!head.isConnected)return
-        pg.append(line('Their days','h2'))
-        if(!feed.list.length)pg.append(line('Nothing shared yet.'))
-        for(const r of feed.list){
+        const group=(title,list,make)=>{if(list.length){pg.append(line(title,'h2'));list.forEach(x=>pg.append(make(x)))}}
+        const remove=async p=>{await api('remove',{id:p.id});go('friends')}
+        group('Requests',f.list.filter(p=>!p.ok&&p.incoming),p=>card(str(p.display),'wants to be friends',{av:p.display,right:[
+          btn('Accept',async()=>{await api('accept',{id:p.id});go('friends')},'go'),dotsButton([['Decline',()=>remove(p),true]])]}))
+        group('Their days',feed.list,r=>{
           const s=cleanSum(JSON.parse(r.summary))
-          const c=btn('',async()=>{const t=await api('track',{user:r.user,id:r.id});open_(cleanTrack(t.track));say(`${str(r.display)}’s day`)})
-          c.append(line(`${str(r.display)} · ${s.title||day(s.t)}`,'b'),line(`${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs · top ${speed(s.max)} ${su()}`,'span'),line(s.note,'div'))
-          pg.append(c)
-        }
-        pg.append(line('Friends','h2'))
-        for(const p of f.list){
-          pg.append(line(`${str(p.display)} (${str(p.name)})${p.ok?'':p.incoming?' wants to be friends':' · request sent'}`,'div'))
-          if(!p.ok&&p.incoming)pg.append(btn('Accept',async()=>{await api('accept',{id:p.id});go('friends')}))
-          pg.append(sure(p.ok?'Remove friend':p.incoming?'Decline':'Cancel request',async()=>{await api('remove',{id:p.id});go('friends')}))
-        }
+          return card(`${str(r.display)} · ${s.title||day(s.t)}`,`${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs · top ${speed(s.max)} ${su()}${s.note?' · '+s.note:''}`,
+            {av:r.display,tap:async()=>{const t=await api('track',{user:r.user,id:r.id});open_(cleanTrack(t.track));say(`${str(r.display)}’s day`)}})
+        })
+        group('Friends',f.list.filter(p=>p.ok),p=>card(str(p.display),'@'+str(p.name),{av:p.display,right:[dotsButton([['Remove friend',()=>remove(p),true]])]}))
+        group('Sent requests',f.list.filter(p=>!p.ok&&!p.incoming),p=>card(str(p.display),'waiting for an answer',{av:p.display,right:[dotsButton([['Cancel request',()=>remove(p),true]])]}))
+        if(!f.list.length)pg.append(line('No friends yet. Swap codes with someone.'))
       }catch(e){if(head.isConnected)msg(e.message)}
     }
   },
-  actions(s,pg){
+  historyRow(s,body){
+    const shared=!!acct&&s.shared===acct.name
     const save=next=>put('index',history().map(h=>h.id===s.id?next:h))
-    const shared=acct&&s.shared===acct.name
-    pg.append(btn('Edit name and note',b=>{
-      const t=field('Name','text',s.title||''),n=field('Note','text',s.note||'')
-      b.replaceWith(t,n,btn('Save',async()=>{const next={...s,title:t.value.trim(),note:n.value.trim()};save(next);if(shared)await share(next);go('history')}))
-    },'link'))
-    if(acct)pg.append(btn(shared?'Stop sharing':'Share with friends',async()=>{
+    if(shared)body.append(line('Shared with friends','i'))
+    let row
+    const rows=[['Edit name and note',()=>{
+      const t=field('Name','text',s.title||''),n=field('Note','text',s.note||''),form=el('div','group')
+      form.append(t,n,btn('Save',async()=>{const next={...s,title:t.value.trim(),note:n.value.trim()};save(next);if(shared)await share(next);go('history')},'go wide'))
+      row.replaceWith(form)
+    }]]
+    if(acct)rows.push([shared?'Stop sharing':'Share with friends',async()=>{
       shared?await api('unshare',{id:s.id}):await share(s)
-      save({...s,shared:shared?'':acct.name});go('history')
-    },'link'))
-  },
-  async forget(s){if(s.shared){if(s.shared!==acct?.name)throw Error(`Sign in as ${s.shared} first, so the shared copy is removed too.`);await api('unshare',{id:s.id})}},
-  msg
+      save({...s,shared:shared?'':acct.name});go('history')}])
+    rows.push(['Delete session',async()=>{
+      if(s.shared){if(s.shared!==acct?.name)throw Error(`Sign in as ${s.shared} first, so the shared copy is removed too.`);await api('unshare',{id:s.id})}
+      put('index',history().filter(x=>x.id!==s.id));native?native.delete(s.id):localStorage.removeItem(s.id)
+      if(current?.id===s.id){current=null;layer.clearLayers();out.innerHTML='';document.body.classList.remove('day')}
+      go('history')},true])
+    return row=card('','',{body,right:[dotsButton(rows)]})
+  }
 }

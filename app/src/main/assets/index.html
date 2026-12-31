@@ -123,6 +123,25 @@ input.card{color:var(--ink);font:16px system-ui,sans-serif}
 body.day #grip,body.day #bar,body.day .totals{touch-action:none;user-select:none}
 body.small #sheet{height:112px}
 body.day #grip{padding:16px 0 14px}
+.has{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px}
+.has .body{flex:1;min-width:0;display:block;text-align:left;border:0;background:none;padding:8px 0;min-height:44px;font-weight:400;overflow-wrap:anywhere}
+.has .body b,.has .body i{display:block;font-size:17px}
+.has .body i{font-size:13px;color:var(--mute)}
+.dots{flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;font-size:24px}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:19px}
+.go{flex:none;min-height:44px;background:var(--accent);border-color:var(--accent);color:#fff}
+.wide{width:100%;margin-bottom:10px}
+.inline{display:flex;gap:8px;margin-bottom:10px}
+.inline input.card{flex:1;min-width:0;margin:0}
+.group input.card{width:100%;margin:12px 0 0;background:var(--snow)}
+.group .wide{margin:12px 0}
+.code{font:700 30px ui-monospace,monospace;letter-spacing:3px}
+#menu{position:fixed;inset:0;z-index:5000;background:#0007;display:flex;align-items:flex-end;animation:fade .2s}
+#menu div{width:100%;background:var(--snow);border-radius:22px 22px 0 0;padding:10px 12px 18px;animation:rise .25s}
+#menu button{width:100%;border:0;background:none;justify-content:flex-start}
+#menu button.bad{color:#e5322d}
+#editor .top{display:flex;align-items:center;gap:8px}
+#editor .top p{flex:1}
 </style></head><body>
 <button id="burger" aria-label="Menu">☰</button>
 <nav id="nav" hidden><div></div></nav>
@@ -384,7 +403,7 @@ function go(v){
   const enter=()=>{pg.hidden=false;pg.scrollTop=0;render(v);move(pg,IN,260)}
   if(pg.hidden)enter()
   else if(same){const y=pg.scrollTop;render(v);pg.scrollTop=y}
-  else move(pg,OUT,130,enter)
+  else render(v) // the page stays opaque, so the map never shows between two pages
 }
 function render(v){
   const pg=$('page')
@@ -394,19 +413,11 @@ function render(v){
   if(window.SOCIAL?.pages[v])SOCIAL.pages[v](pg)
   else if(v!=='settings'&&!h.length)pg.append(el('p','','No sessions yet. Record or import one and it shows up here.'))
   else if(v==='history')for(const s of h){
-    const c=el('button','card',`<b></b>${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs<br><small></small>`)
+    const c=el('button','body',`<b></b>${height(s.drop)} ${hu()} · ${far(s.m)} ${fu()} · ${s.runs} runs<br><small></small>`)
     c.querySelector('b').textContent=s.title||day(s.t)
     c.querySelector('small').textContent=(s.note?s.note+' · ':'')+[...new Set(s.lifts)].join(', ')
     c.onclick=()=>{const d=get(s.id);d?open_(d):alertText(c,'This session could not be read.')}
-    const del=el('button','link','Delete')
-    del.onclick=async()=>{
-      if(del.textContent==='Delete'){del.textContent='Tap again to delete';return}
-      try{await SOCIAL.forget(s)}catch(e){SOCIAL.msg(e.message);return}
-      put('index',history().filter(x=>x.id!==s.id));native?native.delete(s.id):localStorage.removeItem(s.id)
-      if(current?.id===s.id){current=null;layer.clearLayers();out.innerHTML='';document.body.classList.remove('day')}
-      go('history')
-    }
-    pg.append(c);SOCIAL.actions(s,pg);pg.append(del)
+    pg.append(SOCIAL.historyRow(s,c))
   }
   else if(v==='dashboard'){
     const sum=k=>h.reduce((a,s)=>a+s[k],0),top=k=>Math.max(...h.map(s=>s[k])),tile=(v,k)=>`<div class="card"><b>${v}</b>${k}</div>`
