@@ -16,6 +16,17 @@ import java.nio.file.Files;
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private WebView page;
+    private final Updater updater = new Updater(this);
+
+    @Override protected void onStart() {
+        super.onStart();
+        updater.check();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        updater.result(intent);
+    }
 
     @Override public void onBackPressed() {
         page.evaluateJavascript("back()", handled -> { if (!"true".equals(handled)) finish(); });

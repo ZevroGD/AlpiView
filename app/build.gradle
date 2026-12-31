@@ -2,7 +2,8 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.github.zevrogd.alpiview'
     compileSdk 34
-    defaultConfig { applicationId namespace; minSdk 26; targetSdk 34; versionCode 9; versionName '0.9' }
+    defaultConfig { applicationId namespace; minSdk 26; targetSdk 34; // the build number is what the in-app updater compares with the latest release
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()); versionName '0.10' }
     // the key lives in repository secrets; the workflow writes it to a temporary file
     signingConfigs { release {
         def path = System.getenv('KEYSTORE_FILE')
