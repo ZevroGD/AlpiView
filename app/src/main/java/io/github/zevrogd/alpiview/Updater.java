@@ -1,7 +1,6 @@
 package io.github.zevrogd.alpiview;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
@@ -59,20 +58,19 @@ class Updater {
     private void ask(int build) {
         // installing restarts the app, which would cut off a recording
         if (activity.isFinishing() || RecordService.running) return;
-        new AlertDialog.Builder(activity)
-                .setTitle("Update available")
-                .setMessage("Build " + build + " is ready. Your sessions are kept.")
-                .setNegativeButton("Later", null)
-                .setPositiveButton("Update", (d, w) -> {
-                    if (activity.getPackageManager().canRequestPackageInstalls()) {
-                        download(build);
-                    } else {
-                        waiting = build;
-                        activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + activity.getPackageName())));
-                    }
-                })
-                .show();
+        ((MainActivity) activity).offer(build);
+    }
+
+    /** Called when the user taps Update in the app's own prompt. */
+    void start(int build) {
+        if (RecordService.running) return;
+        if (activity.getPackageManager().canRequestPackageInstalls()) {
+            download(build);
+        } else {
+            waiting = build;
+            activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + activity.getPackageName())));
+        }
     }
 
     private void toast(String s) {

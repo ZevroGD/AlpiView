@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -30,6 +31,15 @@ public class MainActivity extends Activity {
         }
         camera = null;
     }
+
+    /** Shows the update prompt inside the page, waiting if the page is still loading. */
+    void offer(int build) {
+        page.evaluateJavascript("window.showUpdate ? (showUpdate(" + build + "), 1) : 0", shown -> {
+            if (!"1".equals(shown) && !isDestroyed()) page.postDelayed(() -> offer(build), 500);
+        });
+    }
+
+    @JavascriptInterface public void update(int build) { runOnUiThread(() -> updater.start(build)); }
 
     @Override protected void onStart() {
         super.onStart();
@@ -104,6 +114,11 @@ public class MainActivity extends Activity {
         web.setFitsSystemWindows(true);
         web.addJavascriptInterface(this, "App");
         web.setWebChromeClient(new WebChromeClient() {
+            // without this, a video that has not started yet shows Android's grey play picture
+            @Override public Bitmap getDefaultVideoPoster() {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+
             @Override public void onPermissionRequest(PermissionRequest r) {
                 // the only page is our own, and the camera is all it may ask for (QR scanner)
                 if (!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {

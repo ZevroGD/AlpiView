@@ -14,7 +14,7 @@ function showQr(){
 }
 async function scanQr(){
   const video=el('video','pic'),note=line('Point the camera at your friend’s code')
-  video.muted=true;video.playsInline=true
+  video.muted=true;video.onplaying=()=>video.classList.add('live');video.playsInline=true
   const box=overlay(note,video)
   try{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
