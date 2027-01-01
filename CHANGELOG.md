@@ -16,4 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.9.0
-- Save automatically: pick a file once and it is updated when your days change
