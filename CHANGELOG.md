@@ -16,4 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.8.2
-- The language picker and backup buttons match the rest of Settings
