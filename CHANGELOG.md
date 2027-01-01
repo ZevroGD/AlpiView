@@ -16,5 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.11.1
-- You and your friends show on the 3D map
-- The compass sits under the live location button
