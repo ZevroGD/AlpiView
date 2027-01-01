@@ -3,9 +3,12 @@ const fs=require('fs'),app=fs.readFileSync('app/src/main/assets/index.html','utf
 const cut=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)))
 const real=fetch
 const net=async(url,opt={})=>{
+  // a refused connection throws instead of answering, so both kinds of failure are retried
   for(let i=1;;i++){
-    const r=await real(url,{...opt,headers:{'User-Agent':'AlpiView site build (github.com/ZevroGD/AlpiView)'}})
-    if(r.ok||i===5)return r
+    try{
+      const r=await real(url,{...opt,signal:AbortSignal.timeout(60000),headers:{'User-Agent':'AlpiView site build (github.com/ZevroGD/AlpiView)'}})
+      if(r.ok||i===6)return r
+    }catch(e){if(i===6)throw e}
     await new Promise(x=>setTimeout(x,i*5000))
   }
 }
