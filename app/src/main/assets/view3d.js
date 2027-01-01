@@ -1,12 +1,12 @@
 // the day draped over real terrain with satellite imagery. MapLibre is only loaded when first opened
 {
-  let gl=null,box=null,loading=null,rider=null,watch=null,fingers=false,last=0
+  let gl=null,box=null,loading=null,rider=null,watch=null,fingers=false,last=0,people=[],ticking=0
   const load=()=>loading??=new Promise((ok,no)=>{
     const css=el('link');css.rel='stylesheet';css.href='maplibre-gl.css'
     const js=el('script');js.src='maplibre-gl.js';js.onload=ok;js.onerror=()=>{loading=null;no(Error('Could not load 3D.'))}
     document.head.append(css,js)
   })
-  const close=()=>{watch?.disconnect();gl?.remove();box?.remove();gl=box=rider=null;document.body.classList.remove('in3d')}
+  const close=()=>{clearInterval(ticking);people=[];watch?.disconnect();gl?.remove();box?.remove();gl=box=rider=null;document.body.classList.remove('in3d')}
   // the camera follows as on the flat map: glides after a playing dot, centres a scrubbed one,
   // and lets go once the map is dragged. Angle, tilt and zoom stay as they are
   window.riderMoved=(ll,how)=>{
@@ -57,6 +57,7 @@
             {id:'track',type:'line',source:'track',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':4}}],
           terrain:{source:'height',exaggeration:1}}})
       gl.addControl(new maplibregl.AttributionControl({compact:false}),'top-right')
+      clearInterval(ticking);people=[];ticking=setInterval(everyone,3000);everyone()
       gl.on('dragstart',()=>window.riderLetGo?.())
       fingers=false
       for(const [n,v] of [['touchstart',true],['touchend',false],['touchcancel',false]])canvas.addEventListener(n,e=>fingers=v&&e.touches.length>0||e.touches.length>0,{passive:true})
@@ -65,6 +66,19 @@
     }catch(e){if(box===mine)note.textContent='3D does not work here: '+e.message}
   }
 
+  // you and your friends, as on the flat map
+  const everyone=()=>{
+    if(!gl||document.hidden)return
+    people.forEach(m=>m.remove());people=[]
+    const put3d=(lat,lon,cls,text,name)=>{
+      const d=el('div','');d.className=cls;d.textContent=text||''
+      if(name){const t=el('b','');t.textContent=name;d.append(t)}
+      people.push(new maplibregl.Marker({element:d,opacityWhenCovered:'1'}).setLngLat([lon,lat]).addTo(gl))
+    }
+    for(const f of window.liveFriends?.()||[]){const name=str(f.display);put3d(f.lat,f.lon,'friend',[...name][0]?.toUpperCase()||'?',name)}
+    const me=native?.here?.()
+    if(me){const [lat,lon]=me.split(',').map(Number);put3d(lat,lon,'me')}
+  }
   const before=show
   show=(pts,segs)=>{
     before(pts,segs)

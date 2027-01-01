@@ -1,5 +1,6 @@
 // friends on the map, and the switch for showing them where you are. Android does the sending
 if(native?.liveStart){
+  window.liveFriends=()=>seen
   const friends=L.layerGroup().addTo(map),button=document.createElement('button')
   button.id='live';button.setAttribute('aria-label','Live location')
   button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.5 19.5a10.6 10.6 0 0 1 0-15M19.5 4.5a10.6 10.6 0 0 1 0 15"/></svg>'

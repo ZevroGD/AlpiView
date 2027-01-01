@@ -15,4 +15,6 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.11.0
+## 1.11.1
+- You and your friends show on the 3D map
+- The compass sits under the live location button
