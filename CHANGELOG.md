@@ -14,4 +14,5 @@ Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
 -->
 
-## 1.3.0
+## 1.4.0
+- New switch in Settings: share new days with friends automatically (off unless you turn it on)

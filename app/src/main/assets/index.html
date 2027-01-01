@@ -386,7 +386,12 @@ async function build(pts,useGps,tell){
   try{lifts=await liftLines(pts)}catch(e){note='Lift map unavailable, so lift detection is rougher.'}
   return {note,d:{id:String(Math.round(pts[0].t)),segs:analyse(pts,lifts),pts:pts.map(({lat,lon,ele,t})=>({lat,lon,ele,t}))}}
 }
-const save=d=>put(d.id,d)&&put('index',[{...history().find(h=>h.id===d.id),...summary(d)},...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
+const save=d=>{
+  const old=history().find(h=>h.id===d.id)
+  const ok=put(d.id,d)&&put('index',[{...old,...summary(d)},...history().filter(h=>h.id!==d.id)].sort((a,b)=>b.t-a.t))
+  if(ok&&!old)window.newDay?.(d.id)
+  return ok
+}
 async function load(text){
   try{
     go('map');say('Reading track…')
@@ -571,4 +576,4 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="pending.js"></script><script src="backup.js"></script><script src="update.js"></script><script src="replay.js"></script></body></html>
+</script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="pending.js"></script><script src="backup.js"></script><script src="autoshare.js"></script><script src="update.js"></script><script src="replay.js"></script></body></html>
