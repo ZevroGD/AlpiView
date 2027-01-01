@@ -16,4 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.7.1
-- 3D: the replay dot is solid and the camera follows it
