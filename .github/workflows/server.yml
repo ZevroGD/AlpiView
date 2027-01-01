@@ -19,13 +19,14 @@ jobs:
           id=$(curl -sf -H "$auth" "$api/d1/database?name=alpiview" | jq -r '.result[] | select(.name=="alpiview") | .uuid')
           [ -n "$id" ] || id=$(curl -sf -H "$auth" -H 'Content-Type: application/json' -d '{"name":"alpiview"}' "$api/d1/database" | jq -r .result.uuid)
           sed -i "s/DB_ID/$id/" wrangler.toml
-          bid=$(curl -sf -H "$auth" "$api/d1/database?name=alpiview-backup" | jq -r '.result[] | select(.name=="alpiview-backup") | .uuid')
-          [ -n "$bid" ] || bid=$(curl -sf -H "$auth" -H 'Content-Type: application/json' -d '{"name":"alpiview-backup"}' "$api/d1/database" | jq -r .result.uuid)
-          sed -i "s/BACKUP_ID/$bid/" wrangler.toml
           sub=$(curl -s -H "$auth" "$api/workers/subdomain" | jq -r '.result.subdomain // empty')
           [ -n "$sub" ] || curl -sf -X PUT -H "$auth" -H 'Content-Type: application/json' -d "{\"subdomain\":\"alpiview-$(openssl rand -hex 3)\"}" "$api/workers/subdomain"
       - run: $W d1 execute alpiview --remote --yes --file schema.sql
-      - run: $W d1 execute alpiview-backup --remote --yes --file backup.sql
       - run: |
           $W deploy | tee out.txt
           echo "::notice::$(grep -o "https:[^ ]*workers.dev" out.txt | head -1)"
+      - name: One-time removal of online backup data
+        run: |
+          $W d1 execute alpiview --remote --yes --command 'DROP TABLE IF EXISTS access'
+          if $W d1 list --json | grep -q '"alpiview-backup"'; then $W d1 delete alpiview-backup -y; fi
+          ! $W d1 list --json | grep -q '"alpiview-backup"'
