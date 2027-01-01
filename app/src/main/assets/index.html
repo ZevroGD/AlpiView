@@ -112,9 +112,10 @@ button:active,label.btn:active{transform:scale(.96)}
 input.card{color:var(--ink);font:16px system-ui,sans-serif}
 #nav div{will-change:transform}
 #prof{touch-action:none}
-#replay{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-#replay span{flex:1;font-variant-numeric:tabular-nums;font-weight:600}
-#replay button{min-height:40px;min-width:56px;padding:0 10px}
+#replay{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0 16px}
+#replay span{flex:1 0 100%;font-variant-numeric:tabular-nums;font-weight:600}
+#replay button{min-height:44px;min-width:76px;padding:0 12px}
+#replay .dots{margin-left:auto;min-width:44px}
 #draw{position:fixed;z-index:1500;top:64px;left:10px;width:46px;min-height:46px;padding:0;font-size:20px}
 #editor{position:fixed;z-index:2500;left:10px;right:10px;bottom:14px;background:var(--snow);border-radius:20px;padding:14px;box-shadow:0 6px 24px #0006;animation:rise .3s}
 #editor p{margin:0 0 8px}
@@ -193,12 +194,16 @@ body.day #grip{padding:16px 0 14px}
 video.pic{opacity:0;background:transparent!important;transition:opacity .3s}
 video.pic.live{opacity:1}
 .rider{background:#e5322d;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 6px #0008}
-#view3d{position:fixed;inset:0;z-index:3000;background:var(--card)}
+/* 3D replaces only the map: the panel and menu button stay */
+#view3d{position:fixed;left:0;right:0;top:0;z-index:900;background:var(--card)}
+.in3d #map{visibility:hidden}
+.in3d #draw{display:none}
 #view3d>div:first-child{width:100%;height:100%}
-#view3d>p{position:absolute;left:16px;right:16px;top:64px;padding:10px;border-radius:12px;background:var(--card);color:var(--ink);text-align:center}
-#view3d>button{position:absolute;left:12px;top:12px;width:auto;flex:none;z-index:2}
-#view3d .maplibregl-ctrl-attrib{background:var(--card);color:var(--mute);font-size:9px}
+#view3d>p{position:absolute;left:16px;right:16px;top:124px;padding:10px;border-radius:12px;background:var(--card);color:var(--ink);text-align:center}
+#view3d>button{position:absolute;left:10px;top:64px;width:46px;min-height:46px;padding:0;flex:none;z-index:2;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:14px;gap:0}
+#view3d .maplibregl-ctrl-attrib{max-width:calc(100vw - 88px);margin:8px 8px 0 0;padding:3px 9px;border-radius:10px;background:var(--card);color:var(--mute);font-size:9px}
 #view3d .maplibregl-ctrl-attrib a{color:inherit}
+#view3d .rider{width:18px;height:18px}
 /* map credits: required, so kept, but small, themed and clear of the menu button */
 #map .leaflet-control-attribution{margin:8px 8px 0 0;max-width:calc(100vw - 88px);padding:3px 9px;border-radius:10px;background:var(--card);color:var(--mute);opacity:.8;font:9px/1.35 sans-serif;text-align:right}
 #map .leaflet-control-attribution a{color:inherit;text-decoration:none}

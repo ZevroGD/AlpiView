@@ -18,6 +18,7 @@ show=(pts,segs)=>{
     const ll=L.latLng(q.lat+(p.lat-q.lat)*k,q.lon+(p.lon-q.lon)*k)
     dot??=L.marker(ll,{icon:L.divIcon({className:'rider',iconSize:[20,20]}),interactive:false}).addTo(layer)
     dot.setLatLng(ll)
+    window.riderMoved?.(ll)
     if(!cursor){cursor=document.createElementNS('http://www.w3.org/2000/svg','path');cursor.setAttribute('stroke','var(--ink)');prof.append(cursor)}
     cursor.setAttribute('d',`M${(now-t0)/(end-t0)*1000} 0V96`)
     if(!frame&&!zooming)map.panTo(ll,{animate:true,duration:.25})

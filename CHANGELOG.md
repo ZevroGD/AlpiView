@@ -14,4 +14,6 @@ Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
 -->
 
-## 1.5.0
+## 1.5.1
+- The panel stays in 3D view, and replay moves a dot there too
+- More space around the replay buttons
