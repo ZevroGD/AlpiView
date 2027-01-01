@@ -25,8 +25,3 @@ jobs:
       - run: |
           $W deploy | tee out.txt
           echo "::notice::$(grep -o "https:[^ ]*workers.dev" out.txt | head -1)"
-      - name: One-time removal of online backup data
-        run: |
-          $W d1 execute alpiview --remote --yes --command 'DROP TABLE IF EXISTS access'
-          if $W d1 list --json | grep -q '"alpiview-backup"'; then $W d1 delete alpiview-backup -y; fi
-          ! $W d1 list --json | grep -q '"alpiview-backup"'
