@@ -71,6 +71,9 @@ async function handle(q,req,db){
   const th=await sha((req.headers.get('authorization')||'').slice(7))
   const me=await one('SELECT users.* FROM logins JOIN users ON users.id=logins.user WHERE logins.hash=? AND logins.expires>?',th,Date.now())
   if(!me)fail('Please sign in again.',401)
+  // the name is reserved at signup, so nobody else can register it
+  const admin=me.name==='zevrogd'
+  const wipe=id=>db.batch(['DELETE FROM invites WHERE by=?1 AND used_by IS NULL','DELETE FROM live WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(id)))
   const friend=async id=>await one('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))',me.id,id,id,me.id)
   const unlink=id=>run('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)',me.id,id,id,me.id)
 
@@ -80,10 +83,16 @@ async function handle(q,req,db){
     case 'logout': await run('DELETE FROM live WHERE user=?',me.id); await run('DELETE FROM logins WHERE hash=?',th);break
     case 'rename': await run('UPDATE users SET display=? WHERE id=?',clip(q.display,30)||me.name,me.id);break
     case 'newcode': {const code=rand(4);await run('UPDATE users SET code=? WHERE id=?',code,me.id);return {code}}
+    case 'users':
+      if(!admin)fail('Not allowed.',403)
+      return {list:await all('SELECT id,name,display FROM users ORDER BY id DESC')}
+    case 'ban':
+      if(!admin||Number(q.id)===me.id)fail('Not allowed.',403)
+      await wipe(Number(q.id));break
     case 'invite':{
       // 3 per 30 days; each is good for one account within 7 days
       const code=rand(8),now=Date.now()
-      if(!await one('INSERT INTO invites(code,by,expires) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM invites WHERE by=?2 AND expires>?4)<3 RETURNING code',code,me.id,now+7*86400000,now-23*86400000))fail('You can make 3 invites in 30 days.')
+      if(!await one('INSERT INTO invites(code,by,expires) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM invites WHERE by=?2 AND expires>?4)<?5 RETURNING code',code,me.id,now+7*86400000,now-23*86400000,admin?1e9:3))fail('You can make 3 invites in 30 days.')
       return {invite:code}
     }
     case 'password':{
@@ -95,7 +104,7 @@ async function handle(q,req,db){
     case 'delete':
       await limit('pw:'+me.id,8,900000)
       await check(me,q.key)
-      await db.batch(['DELETE FROM invites WHERE by=?1 AND used_by IS NULL','DELETE FROM live WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
+      await wipe(me.id)
       break
     case 'add':{
       await limit('add:'+me.id,20,3600000)

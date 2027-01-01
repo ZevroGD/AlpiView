@@ -92,6 +92,14 @@ window.SOCIAL={
       profile.append(d,btn('Save name',async()=>{await api('rename',{display:d.value});setAcct({...acct,display:d.value.trim()||acct.display});go('account')},'go wide'))
       secure.append(old,next,btn('Change password',async()=>{await api('password',{key:await derive(acct.name,old.value),next:await derive(acct.name,next.value)});old.value=next.value='';msg('Password changed.')},'go wide'))
       pg.append(who,line('Your friend code','h2'),code,line('Invite someone','h2'),inv,line('Profile','h2'),profile,line('Password','h2'),secure,danger)
+      if(acct.name==='zevrogd'){
+        const all=el('div','group')
+        all.append(btn('Show all accounts',async()=>{
+          const {list}=await api('users')
+          all.replaceChildren(...list.map(u=>card(str(u.display),'@'+str(u.name),{right:u.name===acct.name?[]:[dotsButton([['Delete account',async()=>{await api('ban',{id:u.id});go('account')},true]])]})))
+        },'go wide'))
+        pg.append(line('Admin','h2'),all)
+      }
     },
     async friends(pg){
       if(!acct){pg.append(line('Sign in to add friends and see their days.'),btn('Sign in or create an account',()=>go('account'),'go wide'));return}

@@ -108,6 +108,8 @@ You need a valid invite code from someone with an account.|Du brauchst einen gü
 That invite code was just used.|Dieser Einladungscode wurde gerade benutzt.|Questo codice invito è appena stato usato.
 You can make 3 invites in 30 days.|Du kannst 3 Einladungen in 30 Tagen erstellen.|Puoi creare 3 inviti ogni 30 giorni.
 You have 10 unanswered requests. Cancel one first.|Du hast 10 offene Anfragen. Brich zuerst eine ab.|Hai 10 richieste in sospeso. Annullane prima una.
+Admin|Admin|Admin
+Show all accounts|Alle Konten anzeigen|Mostra tutti gli account
 Create account|Konto erstellen|Crea account
 Sign in|Anmelden|Accedi
 One moment…|Einen Moment…|Un momento…
