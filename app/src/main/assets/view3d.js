@@ -1,18 +1,34 @@
 // the day draped over real terrain with satellite imagery. MapLibre is only loaded when first opened
 {
-  let gl=null,box=null,loading=null,rider=null,watch=null
+  let gl=null,box=null,loading=null,rider=null,watch=null,fingers=false,last=0
   const load=()=>loading??=new Promise((ok,no)=>{
     const css=el('link');css.rel='stylesheet';css.href='maplibre-gl.css'
     const js=el('script');js.src='maplibre-gl.js';js.onload=ok;js.onerror=()=>{loading=null;no(Error('Could not load 3D.'))}
     document.head.append(css,js)
   })
   const close=()=>{watch?.disconnect();gl?.remove();box?.remove();gl=box=rider=null;document.body.classList.remove('in3d')}
-  // replay moves a dot here too; the camera stays where you put it
-  window.riderMoved=ll=>{
+  // the camera follows as on the flat map: glides after a playing dot, centres a scrubbed one,
+  // and lets go once the map is dragged. Angle, tilt and zoom stay as they are
+  window.riderMoved=(ll,how)=>{
     if(!gl)return
-    if(rider)rider.setLngLat([ll.lng,ll.lat])
-    else{const d=el('div','');d.className='rider';rider=new maplibregl.Marker({element:d}).setLngLat([ll.lng,ll.lat]).addTo(gl)}
+    const at=[ll.lng,ll.lat]
+    if(rider)rider.setLngLat(at)
+    // never faded: the library's hidden-behind-a-hill guess dims a dot that is lying on the slope
+    else{const d=el('div','');d.className='rider';rider=new maplibregl.Marker({element:d,opacityWhenCovered:'1'}).setLngLat(at).addTo(gl)}
+    const now=performance.now(),dt=Math.min(100,now-last);last=now
+    if(!how||fingers||gl.isZooming()||gl.isRotating())return
+    if(how==='jump')return look(at)
+    const c=gl.getCenter(),k=1-Math.exp(-dt/250)
+    look([c.lng+(at[0]-c.lng)*k,c.lat+(at[1]-c.lat)*k])
   }
+  // the library leaves the camera at the old ground height when it is moved from code, which puts
+  // the dot off centre on a mountain, so the height is set too (internal API of the bundled 4.7.1)
+  const look=at=>{
+    gl.jumpTo({center:at})
+    if(gl.terrain){gl.transform.elevation=gl.terrain.getElevationForLngLatZoom(gl.transform.center,gl.transform.tileZoom);gl.triggerRepaint()}
+  }
+  // pressing play from far out zooms in first (this map counts zoom one level lower)
+  window.riderZoom=ll=>{if(gl&&gl.getZoom()<14)gl.easeTo({center:[ll.lng,ll.lat],zoom:14,duration:800})}
   const raster=(url,more)=>({type:'raster',tiles:[url],tileSize:256,...more})
   const line=(pts,color)=>({type:'Feature',properties:{color},geometry:{type:'LineString',coordinates:pts.map(p=>[p.lon,p.lat])}})
 
@@ -41,6 +57,9 @@
             {id:'track',type:'line',source:'track',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':4}}],
           terrain:{source:'height',exaggeration:1}}})
       gl.addControl(new maplibregl.AttributionControl({compact:false}),'top-right')
+      gl.on('dragstart',()=>window.riderLetGo?.())
+      fingers=false
+      for(const [n,v] of [['touchstart',true],['touchend',false],['touchcancel',false]])canvas.addEventListener(n,e=>fingers=v&&e.touches.length>0||e.touches.length>0,{passive:true})
       gl.once('load',()=>{note.remove();gl.easeTo({pitch:60,duration:800})})
       gl.on('error',()=>{if(note.isConnected)note.textContent='Waiting for map data. 3D needs a connection.'})
     }catch(e){if(box===mine)note.textContent='3D does not work here: '+e.message}

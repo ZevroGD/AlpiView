@@ -15,4 +15,5 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.7.0
+## 1.7.1
+- 3D: the replay dot is solid and the camera follows it

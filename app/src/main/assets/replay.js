@@ -18,7 +18,7 @@ show=(pts,segs)=>{
     const ll=L.latLng(q.lat+(p.lat-q.lat)*k,q.lon+(p.lon-q.lon)*k)
     dot??=L.marker(ll,{icon:L.divIcon({className:'rider',iconSize:[20,20]}),interactive:false}).addTo(layer)
     dot.setLatLng(ll)
-    window.riderMoved?.(ll)
+    window.riderMoved?.(ll,!frame?'jump':follow?'chase':null)
     if(!cursor){cursor=document.createElementNS('http://www.w3.org/2000/svg','path');cursor.setAttribute('stroke','var(--ink)');prof.append(cursor)}
     cursor.setAttribute('d',`M${(now-t0)/(end-t0)*1000} 0V96`)
     if(!frame&&!zooming)map.panTo(ll,{animate:true,duration:.25})
@@ -35,6 +35,7 @@ show=(pts,segs)=>{
     map.panBy([step(off.x),step(off.y)],{animate:false})
   }
   const hands=()=>follow=false;map.on('dragstart',hands)
+  window.riderLetGo=hands
   const pause=()=>{cancelAnimationFrame(frame);clearTimeout(wait);frame=0;play.textContent='▶'}
   stopReplay=()=>{pause();map.off('dragstart',hands);map.off('zoomstart',zs);map.off('zoomend',ze)}
   play.onclick=()=>{
@@ -44,6 +45,7 @@ show=(pts,segs)=>{
     // zoom in first, then start moving
     const far=map.getZoom()<15
     if(far)map.flyTo(dot.getLatLng(),15,{duration:.8})
+    window.riderZoom?.(dot.getLatLng())
     let last=0
     const step=ms=>{
       if(!play.isConnected)return pause()
