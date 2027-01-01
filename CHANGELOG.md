@@ -16,4 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.15.0
-- Admin tools for the developer: manage accounts and invite without a limit.
