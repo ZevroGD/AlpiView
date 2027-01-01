@@ -16,5 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.14.0
-- About now says how AlpiView stays free and how to support it.
-- Invite and friend request messages are translated into German and Italian.
