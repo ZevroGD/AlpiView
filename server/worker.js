@@ -65,7 +65,7 @@ async function handle(q,req,db){
   const friend=async id=>await one('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))',me.id,id,id,me.id)
   const unlink=id=>run('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)',me.id,id,id,me.id)
 
-  if(['rename','add','accept','remove','unshare','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
+  if(['rename','add','accept','remove','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
 
   switch(q.action){
     case 'logout': await run('DELETE FROM logins WHERE hash=?',th);break
@@ -95,14 +95,18 @@ async function handle(q,req,db){
     case 'remove': await unlink(Number(q.id));break
     case 'share':
       if(!/^\d{1,12}$/.test(q.id)||typeof q.summary!=='object'||!q.summary||!Array.isArray(q.track?.pts)||q.track.pts.length>3100||!Array.isArray(q.track.segs)||q.track.segs.length>300||JSON.stringify(q.summary).length>6000)fail('Bad request.')
-      await limit('share:'+me.id,60,3600000)
+      await limit('share:'+me.id,30,86400000)
       if((await one('SELECT COUNT(*) AS n FROM sessions WHERE user=?',me.id)).n>=150)fail('You have shared the maximum of 150 sessions.')
       const used=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions WHERE user=? AND id<>?',me.id,q.id)
       if(used.n+JSON.stringify(q.summary).length+JSON.stringify(q.track).length>QUOTA)fail('Your sharing space is full. Stop sharing an old day first.')
       const all_=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions')
       if(all_.n+JSON.stringify(q.track).length>SHARED)fail('The server has no room for more shared days.')
       await run('INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)',me.id,q.id,Number(q.id),JSON.stringify(q.summary),JSON.stringify(q.track));break
-    case 'unshare': await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id));break
+    // removing your own data is never refused; only calls with nothing to remove are counted
+    case 'unshare':
+      if(await one('SELECT 1 FROM sessions WHERE user=? AND id=?',me.id,String(q.id)))await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id))
+      else await limit('unshare:'+me.id,60,86400000)
+      break
     case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display,u.name FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
     case 'track':{
       if(!await friend(Number(q.user)))fail('Not shared with you.',403)
