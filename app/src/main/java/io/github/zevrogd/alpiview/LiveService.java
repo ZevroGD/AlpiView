@@ -17,10 +17,14 @@ public class LiveService extends Service implements LocationListener {
     private PowerManager.WakeLock lock;
     private String token;
     private long until;
+    private int idle;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (System.currentTimeMillis() > until) { stopSelf(); return; }
+            // twice in a row, so a restart of both services has time to bring recording back
+            idle = RecordService.running ? 0 : idle + 1;
+            if (idle > 1) { stopSelf(); return; }
             Location l = here;
             // an old fix would show friends a place you have already left
             if (l != null && System.currentTimeMillis() - l.getTime() < 120000

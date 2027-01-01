@@ -3,8 +3,9 @@
 {
   const rows=`Record|Aufnehmen|Registra
 Live location|Live-Standort|Posizione in tempo reale
-Your friends see where you are, updated every 30 seconds. It stops by itself after 8 hours.|Deine Freunde sehen, wo du bist, alle 30 Sekunden aktualisiert. Endet nach 8 Stunden von selbst.|Gli amici vedono dove sei, aggiornato ogni 30 secondi. Si ferma da solo dopo 8 ore.
-Share my location|Meinen Standort teilen|Condividi la mia posizione
+Only while you record: friends see where you are, updated every 30 seconds.|Nur während der Aufnahme: Freunde sehen, wo du bist, alle 30 Sekunden aktualisiert.|Solo durante la registrazione: gli amici vedono dove sei, aggiornato ogni 30 secondi.
+Share while recording|Beim Aufnehmen teilen|Condividi durante la registrazione
+Starts when you press Record.|Beginnt, wenn du auf Aufnehmen drückst.|Inizia quando premi Registra.
 Stop sharing location|Standort nicht mehr teilen|Smetti di condividere la posizione
 Sign in to see friends and share your location.|Melde dich an, um Freunde zu sehen und deinen Standort zu teilen.|Accedi per vedere gli amici e condividere la posizione.
 Save automatically|Automatisch sichern|Salva automaticamente
