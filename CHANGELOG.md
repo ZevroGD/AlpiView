@@ -15,4 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.4.0
-- New switch in Settings: share new days with friends automatically (off unless you turn it on)
