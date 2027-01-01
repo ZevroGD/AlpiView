@@ -12,6 +12,10 @@ release notes, then deletes the bullets and leaves the heading as the current ve
 Bullets under an already released version fail the build: raise the number.
 Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
+New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.6.1
+## 1.7.0
+- German and Italian, following your phone language or chosen in Settings
+- The map turns back to north smoothly
+- Units sit next to their numbers

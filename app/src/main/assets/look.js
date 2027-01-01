@@ -46,7 +46,7 @@ const pages={
     const sum=k=>h.reduce((a,s)=>a+s[k],0),top=k=>Math.max(...h.map(s=>s[k])),max=top('drop')||1
     pg.insertAdjacentHTML('beforeend',`<div class="hero"><small>Total downhill</small><b>${height(sum('drop')).toLocaleString()}<i>${hu()}</i></b><div class="stats">${stat(h.length,'','ski days')}${stat(sum('runs'),'','runs')}${stat(far(sum('m')),fu(),'on snow')}</div>${PEAKS}</div>
 <h2>Personal bests</h2><div class="group stats bests">${stat(speed(top('max')),su(),'top speed')}${stat(far(top('longest')),fu(),'longest run')}${stat(height(max),hu(),'biggest day')}</div>
-<h2>Last ${Math.min(h.length,10)} days</h2><div class="group chart">${h.slice(0,10).reverse().map(s=>`<span><em>${height(s.drop)}</em><i style="height:${90*s.drop/max}px"></i>${new Date(s.t*1000).toLocaleDateString(undefined,{day:'numeric',month:'numeric'})}</span>`).join('')}</div><h2>Favourite lifts</h2>`)
+<h2>Last ${Math.min(h.length,10)} days</h2><div class="group chart">${h.slice(0,10).reverse().map(s=>`<span><em>${height(s.drop)}</em><i style="height:${90*s.drop/max}px"></i>${new Date(s.t*1000).toLocaleDateString(window.LOCALE,{day:'numeric',month:'numeric'})}</span>`).join('')}</div><h2>Favourite lifts</h2>`)
     const lifts={};h.forEach(s=>s.lifts.forEach(n=>lifts[n]=(lifts[n]||0)+1))
     const list=Object.entries(lifts).sort((a,b)=>b[1]-a[1]).slice(0,5),box=el('div','group')
     for(const [n,c] of list){

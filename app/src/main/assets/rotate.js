@@ -10,7 +10,7 @@
   north.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2l4 10H8z" style="fill:var(--flag)"/><path d="M12 22L8 12h8z" style="fill:var(--mute)"/></svg>'
   frame.append(north)
 
-  let bearing=0,big=false,start=null
+  let bearing=0,big=false,start=null,anim=0
   const turn=(x,y,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return L.point(x*c-y*s,x*s+y*c)}
   // a turned map needs to be a square as wide as the screen area's diagonal, or the corners are empty
   const size=want=>{
@@ -25,8 +25,17 @@
     frame.style.setProperty('--unturn',-bearing+'deg')
     north.classList.toggle('off',!bearing);if(bearing)north.firstChild.style.rotate=bearing+'deg'
   }
-  const reset=()=>{set(0);if(big)size(false)}
-  north.onclick=reset
+  const reset=()=>{cancelAnimationFrame(anim);set(0);if(big)size(false)}
+  // the button turns the map back smoothly, the short way round
+  north.onclick=()=>{
+    cancelAnimationFrame(anim)
+    const from=bearing,t0=performance.now()
+    const step=now=>{
+      const k=Math.min(1,Math.max(0,(now-t0)/400))
+      if(k<1){set(from*(1-k)**3);anim=requestAnimationFrame(step)}else reset()
+    }
+    anim=requestAnimationFrame(step)
+  }
 
   // zoom stays exactly where the fingers leave it, with no settling animation to wait for
   map.options.zoomSnap=0
@@ -50,6 +59,7 @@
   // capture phase: the map is resized before Leaflet starts its pinch
   frame.addEventListener('touchstart',e=>{
     if(e.touches.length!==2||document.body.classList.contains('editing'))return
+    cancelAnimationFrame(anim)
     if(!big)size(true)
     start={a:angle(e.touches),b:bearing,on:!!bearing}
   },true)

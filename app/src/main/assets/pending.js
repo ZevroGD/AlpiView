@@ -42,7 +42,7 @@ if(native&&native.recordings){
       const rows=[['Process now',()=>work(true,r.name)]]
       if(r.pts.some(p=>isFinite(p.gps)))rows.push(['Process with GPS height',()=>work(true,r.name,true)])
       rows.push(['Delete recording',()=>{native.discard(r.name);go('history')},true])
-      return card(`${day(t)}, ${new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`,`Waiting to be processed · ${mins} min recorded`,{right:[dotsButton(rows)]})
+      return card(`${day(t)}, ${new Date(t*1000).toLocaleTimeString(window.LOCALE,{hour:'2-digit',minute:'2-digit'})}`,`Waiting to be processed · ${mins} min recorded`,{right:[dotsButton(rows)]})
     }))
   }
 

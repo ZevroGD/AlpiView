@@ -22,7 +22,7 @@ show=(pts,segs)=>{
     if(!cursor){cursor=document.createElementNS('http://www.w3.org/2000/svg','path');cursor.setAttribute('stroke','var(--ink)');prof.append(cursor)}
     cursor.setAttribute('d',`M${(now-t0)/(end-t0)*1000} 0V96`)
     if(!frame&&!zooming)map.panTo(ll,{animate:true,duration:.25})
-    info.textContent=`${new Date(now*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ${speed(kmh)} ${su()} · ${height(p.ele)} ${hu()}`
+    info.textContent=`${new Date(now*1000).toLocaleTimeString(window.LOCALE,{hour:'2-digit',minute:'2-digit'})} · ${speed(kmh)} ${su()} · ${height(p.ele)} ${hu()}`
   }
   // leave the camera alone while a zoom is running
   let zooming=false
