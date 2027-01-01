@@ -28,7 +28,7 @@ body:not(.day) #bar{padding-top:18px}
 button,label.btn{font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:9px}
 button:active,label.btn:active{background:var(--sel)}
 [hidden]{display:none!important}
-button:focus-visible,label:focus-within{outline:3px solid var(--piste);outline-offset:2px}
+button:focus-visible,label:has(:focus-visible){outline:3px solid var(--piste);outline-offset:2px}
 #rec{flex:1.6;white-space:nowrap;background:var(--accent);border-color:var(--accent);color:#fff;font-variant-numeric:tabular-nums}
 #rec i{width:13px;height:13px;border-radius:50%;background:var(--flag)}
 #rec.on{background:var(--flag);border-color:var(--flag)}
@@ -613,4 +613,8 @@ if(native){
 }
 apply()
 if(cfg.open==='yes'){const h=history()[0],d=h&&get(h.id);if(d)open_(d)}
-</script><script src="i18n.js"></script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="pending.js"></script><script src="backup.js"></script><script src="autoshare.js"></script><script src="update.js"></script><script src="replay.js"></script><script src="view3d.js"></script><script src="rotate.js"></script><script src="about.js"></script><script src="live.js"></script><script src="now.js"></script></body></html>
+</script><script src="i18n.js"></script><script src="social.js"></script><script src="slopes.js"></script><script src="sheet.js"></script><script src="jsqr.js"></script><script src="qrcode.js"></script><script src="qr.js"></script><script src="look.js"></script><script src="dupes.js"></script><script src="pending.js"></script><script src="backup.js"></script><script src="autoshare.js"></script><script src="update.js"></script><script src="replay.js"></script><script src="view3d.js"></script><script src="rotate.js"></script><script src="about.js"></script><script>
+// the file field keeps focus after the picker closes, which left Import lit up
+for(const e of ['change','cancel'])document.getElementById('f').addEventListener(e,x=>x.target.blur())
+addEventListener('focus',()=>document.getElementById('f').blur())
+</script><script src="live.js"></script><script src="now.js"></script></body></html>

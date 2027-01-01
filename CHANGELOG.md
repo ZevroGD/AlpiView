@@ -15,4 +15,5 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.11.1
+## 1.11.2
+- Import no longer stays highlighted after picking a file
