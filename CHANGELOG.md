@@ -15,5 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.2.0
-- Save all your days to a file, for example in Google Drive, and restore them
-- Terrain lookup carries on where it stopped after a failure
