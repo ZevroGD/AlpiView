@@ -22,7 +22,9 @@
   const open=$('burger').onclick
   $('burger').onclick=e=>{
     open(e)
-    const b=el('button','','i');b.id='about';b.setAttribute('aria-label','About')
+    // drawn and styled like the other menu entries, just parked at the bottom
+    ICON.info='M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 11v6M12 7v.5'
+    const b=el('button','',icon('info')+'<span>About</span>');b.id='about'
     b.onclick=()=>{$('nav').hidden=true;about()}
     $('nav').firstElementChild.append(b)
   }
