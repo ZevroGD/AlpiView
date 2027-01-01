@@ -15,4 +15,7 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.10.1
+## 1.11.0
+- Your own position is always on the map
+- While recording, the app shows your track, lifts and numbers live
+- Less text

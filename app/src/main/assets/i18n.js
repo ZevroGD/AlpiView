@@ -2,12 +2,12 @@
 // Each row is: English|German|Italian. A new string in the app needs a row here.
 {
   const rows=`Record|Aufnehmen|Registra
+now|jetzt|adesso
+height|Höhe|quota
+Recording|Aufnahme läuft|Registrazione
 Live location|Live-Standort|Posizione in tempo reale
-Only while you record: friends see where you are, updated every 30 seconds.|Nur während der Aufnahme: Freunde sehen, wo du bist, alle 30 Sekunden aktualisiert.|Solo durante la registrazione: gli amici vedono dove sei, aggiornato ogni 30 secondi.
 Share while recording|Beim Aufnehmen teilen|Condividi durante la registrazione
-Starts when you press Record.|Beginnt, wenn du auf Aufnehmen drückst.|Inizia quando premi Registra.
 Stop sharing location|Standort nicht mehr teilen|Smetti di condividere la posizione
-Sign in to see friends and share your location.|Melde dich an, um Freunde zu sehen und deinen Standort zu teilen.|Accedi per vedere gli amici e condividere la posizione.
 Save automatically|Automatisch sichern|Salva automaticamente
 The last automatic save failed. Switch it off and on to choose the file again.|Die letzte automatische Sicherung schlug fehl. Aus- und wieder einschalten, um die Datei neu zu wählen.|L’ultimo salvataggio automatico è fallito. Disattiva e riattiva per scegliere di nuovo il file.
 About|Über|Informazioni

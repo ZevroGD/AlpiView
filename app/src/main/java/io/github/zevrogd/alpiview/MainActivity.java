@@ -266,6 +266,42 @@ public class MainActivity extends Activity {
         return l == null ? "" : l.getLatitude() + "," + l.getLongitude();
     }
 
+    // own position for the map, only while the app is on screen; it stays on the phone
+    private volatile android.location.Location spot;
+    private final android.location.LocationListener watcher = new android.location.LocationListener() {
+        @Override public void onLocationChanged(android.location.Location l) {
+            // a coarse network fix must not override a recent, better GPS one
+            if (spot == null || l.getAccuracy() <= spot.getAccuracy() || l.getTime() - spot.getTime() > 10000) spot = l;
+        }
+        @Override public void onProviderEnabled(String p) { }
+        @Override public void onProviderDisabled(String p) { }
+        @Override public void onStatusChanged(String p, int s, Bundle b) { }
+    };
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            if (!getSharedPreferences("here", 0).getBoolean("asked", false)) {
+                getSharedPreferences("here", 0).edit().putBoolean("asked", true).apply();
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 4);
+            }
+            return;
+        }
+        android.location.LocationManager lm = getSystemService(android.location.LocationManager.class);
+        for (String p : new String[]{android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER})
+            if (lm.getAllProviders().contains(p)) lm.requestLocationUpdates(p, 3000, 0, watcher);
+    }
+
+    @Override protected void onPause() {
+        getSystemService(android.location.LocationManager.class).removeUpdates(watcher);
+        super.onPause();
+    }
+
+    @JavascriptInterface public String here() {
+        android.location.Location l = spot;
+        return l == null ? "" : l.getLatitude() + "," + l.getLongitude();
+    }
+
     @JavascriptInterface public void stop() { stopService(new Intent(this, RecordService.class)); }
 
     @JavascriptInterface public boolean recording() { return RecordService.running; }

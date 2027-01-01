@@ -17,8 +17,6 @@ if(native?.liveStart){
       const name=str(f.display),mins=Math.round((Date.now()-f.at)/60000)
       dot(f.lat,f.lon,'friend',[...name][0]?.toUpperCase()||'?',mins>1?`${name} · ${mins} min`:name)
     }
-    const me=native.liveHere()
-    if(me){const [lat,lon]=me.split(',').map(Number);dot(lat,lon,'rider','')}
     button.classList.toggle('on',cfg.live==='yes')
   }
   async function refresh(force){
@@ -34,13 +32,11 @@ if(native?.liveStart){
     back.onclick=e=>{if(e.target===back)back.remove()}
     const done=()=>back.remove()
     box.append(line('Live location','h2'))
-    if(!acct)box.append(line('Sign in to see friends and share your location.'),btn('Sign in',()=>{done();go('account')},'go wide'))
+    if(!acct)box.append(btn('Sign in',()=>{done();go('account')},'go wide'))
     else{
       const on=cfg.live==='yes'
-      box.append(line('Only while you record: friends see where you are, updated every 30 seconds.'),
-        on?btn('Stop sharing location',()=>{cfg.live='no';put('cfg',cfg);native.liveStop();done();setTimeout(refresh,500)},'go wide')
-          :btn('Share while recording',()=>{cfg.live='yes';put('cfg',cfg);if(native.recording())native.liveStart(acct.token);done();setTimeout(refresh,1000)},'go wide'))
-      if(on&&!native.recording())box.append(line('Starts when you press Record.'))
+      box.append(on?btn('Stop sharing location',()=>{cfg.live='no';put('cfg',cfg);native.liveStop();done();setTimeout(refresh,500)},'go wide')
+        :btn('Share while recording',()=>{cfg.live='yes';put('cfg',cfg);if(native.recording())native.liveStart(acct.token);done();setTimeout(refresh,1000)},'go wide'))
     }
     box.append(btn('Close',done,'card wide'));document.body.append(back)
   }
