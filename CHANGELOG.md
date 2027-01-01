@@ -16,4 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.10.1
-- Live location is shared only while you record
