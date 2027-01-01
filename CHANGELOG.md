@@ -15,4 +15,5 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.8.1
+## 1.8.2
+- The language picker and backup buttons match the rest of Settings

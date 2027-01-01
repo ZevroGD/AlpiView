@@ -187,6 +187,7 @@ You have reached 200 stashes.|Du hast 200 Stashes erreicht.|Hai raggiunto 200 st
 You have shared the maximum of 150 sessions.|Du hast die maximal 150 Tage geteilt.|Hai condiviso il massimo di 150 giornate.
 Your sharing space is full. Stop sharing an old day first.|Dein Platz zum Teilen ist voll. Teile zuerst einen alten Tag nicht mehr.|Spazio di condivisione pieno. Rimuovi prima una vecchia giornata.`
   // the website demo stays English: its tour finds buttons by their text
+  cfg.lang??='auto' // so the picker in Settings has something to highlight
   const want=window.DAY?'en':cfg.lang&&cfg.lang!=='auto'?cfg.lang:navigator.language.slice(0,2)
   const col={de:1,it:2}[want]
   window.LOCALE=cfg.lang&&cfg.lang!=='auto'?cfg.lang:undefined
@@ -233,18 +234,4 @@ Your sharing space is full. Stop sharing an old day first.|Dein Platz zum Teilen
       .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR})
     walk(document.body)
   }
-
-  // the picker in Settings, added once the other scripts have set up the page
-  setTimeout(()=>{
-    const before=render
-    render=v=>{
-      before(v)
-      if(v!=='settings')return
-      const pick=el('select')
-      for(const [k,name] of [['auto','Auto'],['en','English'],['de','Deutsch'],['it','Italiano']])pick.add(new Option(name,k,false,(cfg.lang||'auto')===k))
-      pick.onchange=()=>{cfg.lang=pick.value;put('cfg',cfg);location.reload()}
-      const box=el('div','group'),item=el('label','item','<span>Language</span>')
-      item.append(pick);box.append(item);$('page').append(box)
-    }
-  })
 }
