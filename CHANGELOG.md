@@ -15,4 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.1.1
-- Map credits are small and match your theme
