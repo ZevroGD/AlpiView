@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.16.0
-- Removed the donation buttons.
-
-## 1.15.0
