@@ -14,4 +14,6 @@ Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
 -->
 
-## 1.6.0
+## 1.6.1
+- Zooming no longer snaps or makes you wait
+- A proper compass needle that fades in and out

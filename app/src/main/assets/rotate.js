@@ -5,7 +5,10 @@
   frame.id='mapbox';el0.before(frame);frame.append(el0)
   // credits must stay upright, so they leave the turning element
   const credits=document.createElement('div');credits.id='credits';credits.append(map.attributionControl.getContainer());frame.append(credits)
-  const north=document.createElement('button');north.id='north';north.innerHTML='<b>▲</b>';north.setAttribute('aria-label','Point north');north.hidden=true;frame.append(north)
+  const north=document.createElement('button');north.id='north';north.setAttribute('aria-label','Point north');north.className='off'
+  // compass needle: the red half points north
+  north.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2l4 10H8z" style="fill:var(--flag)"/><path d="M12 22L8 12h8z" style="fill:var(--mute)"/></svg>'
+  frame.append(north)
 
   let bearing=0,big=false,start=null
   const turn=(x,y,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return L.point(x*c-y*s,x*s+y*c)}
@@ -20,10 +23,18 @@
     bearing=((deg%360)+540)%360-180
     el0.style.transform=bearing?`rotate(${bearing}deg)`:''
     frame.style.setProperty('--unturn',-bearing+'deg')
-    north.hidden=!bearing;north.firstChild.style.rotate=bearing+'deg'
+    north.classList.toggle('off',!bearing);if(bearing)north.firstChild.style.rotate=bearing+'deg'
   }
   const reset=()=>{set(0);if(big)size(false)}
   north.onclick=reset
+
+  // zoom stays exactly where the fingers leave it, with no settling animation to wait for
+  map.options.zoomSnap=0
+  const animate=map._animateZoom
+  map._animateZoom=function(center,zoom,...rest){
+    if(zoom!==this._zoom)return animate.call(this,center,zoom,...rest)
+    this._move(center,zoom);this._moveEnd(true)
+  }
 
   map.mouseEventToContainerPoint=e=>{
     const r=frame.getBoundingClientRect(),p=turn(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,-bearing)
@@ -52,7 +63,8 @@
   const end=e=>{
     if(!start||e.touches.length)return
     start=null
-    setTimeout(()=>{if(!start&&Math.abs(bearing)<5)reset()},300)
+    // nearly north counts as north; the map keeps its size, resizing here made every pinch stall
+    if(Math.abs(bearing)<5)set(0)
   }
   frame.addEventListener('touchend',end,true);frame.addEventListener('touchcancel',end,true)
   new ResizeObserver(()=>{if(big)size(true)}).observe(frame)
