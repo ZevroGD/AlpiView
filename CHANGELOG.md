@@ -14,4 +14,5 @@ Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
 -->
 
-## 1.1.1
+## 1.1.2
+- Long ski days now fit in online backup

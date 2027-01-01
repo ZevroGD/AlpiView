@@ -7,6 +7,8 @@
     return btoa(s)
   }
   const unpack64=s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+  // 5 decimals is about a metre; the extra digits only made a full day too big to upload
+  const slim=d=>({...d,pts:d.pts.map(p=>({...p,lat:+p.lat.toFixed(5),lon:+p.lon.toFixed(5),ele:+p.ele.toFixed(1)}))})
   const sign=h=>JSON.stringify([h.title||'',h.note||'',h.shared||''])
 
   async function sync(){
@@ -14,6 +16,7 @@
     const key='backed-'+acct.name,backed=get(key)||{}
     if(cfg.backup!=='yes'&&!Object.keys(backed).length)return
     busy=true
+    let failed=''
     try{
       const r=await api('backup_status'),online=new Set(r.ids)
       // a session this phone had backed up and no longer has was deleted by the person
@@ -26,12 +29,14 @@
           if(online.has(h.id)&&backed[h.id]===sign(h))continue
           const d=get(h.id);if(!d)continue
           const {spark,...entry}=h
-          await api('backup_put',{id:h.id,data:await pack64({entry,d})})
-          backed[h.id]=sign(h);put(key,backed)
+          // one day that fails must not hold up the others
+          try{await api('backup_put',{id:h.id,data:await pack64({entry,d:slim(d)})});backed[h.id]=sign(h);put(key,backed)}
+          catch(e){failed=e.message}
         }
         let restored=0
         for(const id of online){
-          if(history().some(h=>h.id===id))continue
+          // backed but gone means it was deleted while this ran
+          if(backed[id]||history().some(h=>h.id===id))continue
           const {data}=await api('backup_get',{id});if(!data)continue
           const {entry,d}=await unpack64(data)
           if(!put(id,d)||!put('index',[...history(),entry].sort((a,b)=>b.t-a.t)))throw Error('Storage is full.')
@@ -39,7 +44,7 @@
         }
         if(restored&&view==='history')go('history')
       }
-      problem=''
+      problem=failed
     }catch(e){problem=e.message}
     busy=false
   }
