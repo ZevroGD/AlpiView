@@ -16,7 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.13.0
-- New accounts need an invite code. Make one on the Account page.
-- Friend requests now show the username, and you can get a new friend code.
-- Fixed: a tampered backup file could run code inside the app.
-- Android’s backup no longer copies your sign-in, so sign in again on a new phone.
