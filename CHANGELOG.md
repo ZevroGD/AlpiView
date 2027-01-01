@@ -15,4 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.3.0
-- Online backup is removed. Use Save backup in Settings to keep a copy of your days
