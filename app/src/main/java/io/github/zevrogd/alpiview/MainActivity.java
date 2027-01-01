@@ -245,6 +245,27 @@ public class MainActivity extends Activity {
         });
     }
 
+    @JavascriptInterface public void liveStart(String token) {
+        runOnUiThread(() -> {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION, "android.permission.POST_NOTIFICATIONS"}, 2);
+                return;
+            }
+            startForegroundService(new Intent(this, LiveService.class).putExtra("token", token)
+                    .putExtra("until", System.currentTimeMillis() + 8 * 60 * 60 * 1000L));
+        });
+    }
+
+    @JavascriptInterface public void liveStop() { stopService(new Intent(this, LiveService.class)); }
+
+    @JavascriptInterface public boolean liveOn() { return LiveService.running; }
+
+    @JavascriptInterface public String liveHere() {
+        android.location.Location l = LiveService.here;
+        return l == null ? "" : l.getLatitude() + "," + l.getLongitude();
+    }
+
     @JavascriptInterface public void stop() { stopService(new Intent(this, RecordService.class)); }
 
     @JavascriptInterface public boolean recording() { return RecordService.running; }

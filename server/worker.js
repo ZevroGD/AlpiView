@@ -68,7 +68,7 @@ async function handle(q,req,db){
   if(['rename','add','accept','remove','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
 
   switch(q.action){
-    case 'logout': await run('DELETE FROM logins WHERE hash=?',th);break
+    case 'logout': await run('DELETE FROM live WHERE user=?',me.id); await run('DELETE FROM logins WHERE hash=?',th);break
     case 'rename': await run('UPDATE users SET display=? WHERE id=?',clip(q.display,30)||me.name,me.id);break
     case 'password':{
       await limit('pw:'+me.id,8,900000);await check(me,q.key);if(!isKey(q.next))fail('Bad request.')
@@ -79,7 +79,7 @@ async function handle(q,req,db){
     case 'delete':
       await limit('pw:'+me.id,8,900000)
       await check(me,q.key)
-      await db.batch(['DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
+      await db.batch(['DELETE FROM live WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
       break
     case 'add':{
       await limit('add:'+me.id,20,3600000)
@@ -107,6 +107,17 @@ async function handle(q,req,db){
       if(await one('SELECT 1 FROM sessions WHERE user=? AND id=?',me.id,String(q.id)))await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id))
       else await limit('unshare:'+me.id,60,86400000)
       break
+    // only the latest point is kept, and friends see it for ten minutes at most
+    case 'live_send':{
+      const lat=Number(q.lat),lon=Number(q.lon)
+      if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))fail('Bad request.')
+      const old=await one('SELECT at FROM live WHERE user=?',me.id)
+      if(!old)await limit('live:'+me.id,50,86400000) // starts only, so start/stop spam runs out
+      if(!old||Date.now()-old.at>=20000)await run('INSERT OR REPLACE INTO live VALUES(?,?,?,?)',me.id,lat,lon,Date.now())
+      break
+    }
+    case 'live_stop': await run('DELETE FROM live WHERE user=?',me.id);break
+    case 'live_see': return {list:await all('SELECT u.display,u.name,l.lat,l.lon,l.at FROM friends f JOIN live l ON l.user=CASE WHEN f.a=?1 THEN f.b ELSE f.a END JOIN users u ON u.id=l.user WHERE f.ok=1 AND (f.a=?1 OR f.b=?1) AND l.at>?2',me.id,Date.now()-600000)}
     case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display,u.name FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
     case 'track':{
       if(!await friend(Number(q.user)))fail('Not shared with you.',403)

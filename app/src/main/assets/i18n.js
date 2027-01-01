@@ -2,6 +2,11 @@
 // Each row is: English|German|Italian. A new string in the app needs a row here.
 {
   const rows=`Record|Aufnehmen|Registra
+Live location|Live-Standort|Posizione in tempo reale
+Your friends see where you are, updated every 30 seconds. It stops by itself after 8 hours.|Deine Freunde sehen, wo du bist, alle 30 Sekunden aktualisiert. Endet nach 8 Stunden von selbst.|Gli amici vedono dove sei, aggiornato ogni 30 secondi. Si ferma da solo dopo 8 ore.
+Share my location|Meinen Standort teilen|Condividi la mia posizione
+Stop sharing location|Standort nicht mehr teilen|Smetti di condividere la posizione
+Sign in to see friends and share your location.|Melde dich an, um Freunde zu sehen und deinen Standort zu teilen.|Accedi per vedere gli amici e condividere la posizione.
 Save automatically|Automatisch sichern|Salva automaticamente
 The last automatic save failed. Switch it off and on to choose the file again.|Die letzte automatische Sicherung schlug fehl. Aus- und wieder einschalten, um die Datei neu zu wählen.|L’ultimo salvataggio automatico è fallito. Disattiva e riattiva per scegliere di nuovo il file.
 About|Über|Informazioni
@@ -11,7 +16,7 @@ What’s new|Neuigkeiten|Novità
 Report a problem|Problem melden|Segnala un problema
 Source code|Quellcode|Codice sorgente
 Privacy|Datenschutz|Privacy
-Recordings stay on your phone. The server keeps your account, friends, stashes and the days you share.|Aufnahmen bleiben auf deinem Handy. Der Server speichert Konto, Freunde, Stashes und geteilte Tage.|Le registrazioni restano sul telefono. Il server conserva account, amici, stash e giornate condivise.
+Recordings stay on your phone. The server keeps your account, friends, stashes, the days you share and your live position while you share it.|Aufnahmen bleiben auf deinem Handy. Der Server speichert Konto, Freunde, Stashes, geteilte Tage und deinen Live-Standort, solange du ihn teilst.|Le registrazioni restano sul telefono. Il server conserva account, amici, stash, giornate condivise e la posizione in tempo reale mentre la condividi.
 Map, height and lift services receive the area you look at.|Karten-, Höhen- und Liftdienste erfahren, welches Gebiet du ansiehst.|I servizi di mappe, altitudine e impianti ricevono la zona che guardi.
 Made with|Erstellt mit|Realizzato con
 Import|Importieren|Importa
