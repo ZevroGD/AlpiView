@@ -49,10 +49,41 @@
     busy=false
   }
 
+  // a file the person keeps wherever they like; needs no account
+  async function saveFile(say){
+    say('Preparing…')
+    const days=history().map(({spark,...entry})=>({entry,d:get(entry.id)})).filter(x=>x.d).map(x=>({entry:x.entry,d:slim(x.d)}))
+    if(!days.length)return say('No sessions to save yet.')
+    const ok=native.saveBackup(await pack64({app:'alpiview',days}),`alpiview-${new Date().toISOString().slice(0,10)}.json.gz`)
+    say(ok?'':'Could not prepare the file.')
+  }
+  async function restoreFile(file,say){
+    try{
+      say('Reading…')
+      const data=await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json()
+      if(data.app!=='alpiview')throw Error()
+      let added=0
+      for(const {entry,d} of data.days){
+        if(!/^\d{1,12}$/.test(entry?.id)||!Array.isArray(d?.pts)||!Array.isArray(d?.segs)||history().some(h=>h.id===entry.id))continue
+        if(!put(entry.id,d)||!put('index',[...history(),entry].sort((a,b)=>b.t-a.t)))return say('Storage is full.')
+        added++
+      }
+      say(added?`Restored ${added} ${added===1?'day':'days'}.`:'Nothing new in that file.')
+    }catch(e){say('That is not an AlpiView backup file.')}
+  }
+  function fileSection(){
+    const box=el('div','group'),status=line(''),say=t=>status.textContent=t
+    const pick=el('input');pick.type='file';pick.hidden=true
+    pick.onchange=()=>{if(pick.files[0])restoreFile(pick.files[0],say);pick.value=''}
+    box.append(btn('Save backup',()=>saveFile(say),'go wide'),btn('Restore from file',()=>pick.click(),'card wide'),pick,status)
+    $('page').append(line('Backup file','h2'),box)
+  }
+
   const before=render
   render=v=>{
     before(v)
     if(v!=='settings')return
+    if(native?.saveBackup)fileSection()
     const box=el('div','group');$('page').append(line('Online backup','h2'),box)
     if(!acct){box.append(btn('Sign in to use backup',()=>go('account'),'go wide'));return}
     api('backup_status').then(r=>{

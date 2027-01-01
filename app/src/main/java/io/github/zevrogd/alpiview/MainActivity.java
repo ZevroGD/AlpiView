@@ -162,9 +162,35 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == 2) {
+            File ready = new File(getCacheDir(), "backup");
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                String said = "Backup saved";
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                    Files.copy(ready.toPath(), out);
+                } catch (Exception e) {
+                    said = "Could not save the backup";
+                }
+                android.widget.Toast.makeText(this, said, android.widget.Toast.LENGTH_LONG).show();
+            }
+            ready.delete();
+            return;
+        }
         if (req != 1 || picker == null) return;
         picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
         picker = null;
+    }
+
+    /** Holds the file in the cache while the person picks where it goes, for example Google Drive. */
+    @JavascriptInterface public boolean saveBackup(String base64, String name) {
+        try {
+            Files.write(new File(getCacheDir(), "backup").toPath(), android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+        } catch (Exception e) {
+            return false;
+        }
+        runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/gzip").putExtra(Intent.EXTRA_TITLE, name), 2));
+        return true;
     }
 
     @JavascriptInterface public void start() {

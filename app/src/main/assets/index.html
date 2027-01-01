@@ -335,14 +335,18 @@ async function elevate(pts,tell=say){
   const s=[0];let d=0,total=0;const along=[0]
   for(let i=1;i<pts.length;i++){const step=dist(pts[i-1],pts[i]);total+=step;d+=step;along.push(total);if(d>=30){s.push(i);d=0}}
   if(s[s.length-1]!==pts.length-1)s.push(pts.length-1)
-  const h=[]
-  for(let i=0;i<s.length;i+=100){
+  // heights fetched so far are kept, so a retry carries on instead of starting over
+  const key='terrain'+Math.round(pts[0].t),keep=typeof get==='function',old=keep&&get(key)
+  const h=old&&old.n===s.length?old.h:[]
+  for(let i=h.length;i<s.length;i+=100){
     tell(`Terrain height ${i}/${s.length}…`)
     const c=s.slice(i,i+100),q=k=>c.map(j=>pts[j][k].toFixed(5)).join()
     const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${q('lat')}&longitude=${q('lon')}`,{signal:AbortSignal.timeout(30000)})
     if(!r.ok) throw Error('Elevation service answered '+r.status)
     h.push(...(await r.json()).elevation)
+    if(keep)put(key,{n:s.length,h})
   }
+  if(keep)put(key,0)
   for(let i=0,k=0;i<pts.length;i++){
     while(k<s.length-2&&i>s[k+1])k++
     const a=along[s[k]],b=along[s[k+1]],f=b>a?(along[i]-a)/(b-a):0
