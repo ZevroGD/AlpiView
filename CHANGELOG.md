@@ -14,4 +14,5 @@ Old notes live on the GitHub releases page. Do not add them back here.
 Website-only and server-only changes need no entry.
 -->
 
-## 1.5.1
+## 1.6.0
+- Turn the flat map with two fingers; tap the arrow to point north again

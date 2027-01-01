@@ -22,7 +22,7 @@
     const canvas=el('div',''),note=el('p','','Loading terrain…'),x=btn('2D',close,'card')
     box.append(canvas,note,x);document.body.append(box);document.body.classList.add('in3d')
     // follow the panel as it is dragged; the 18px tucks under its rounded corners
-    watch=new ResizeObserver(()=>{if(box){box.style.height=$('map').offsetHeight+18+'px';gl?.resize()}});watch.observe($('map'))
+    watch=new ResizeObserver(()=>{if(box){box.style.height=$('mapbox').offsetHeight+18+'px';gl?.resize()}});watch.observe($('mapbox'))
     const mine=box
     try{
       await load()
