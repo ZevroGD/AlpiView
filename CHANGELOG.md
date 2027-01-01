@@ -16,4 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.11.2
-- Import no longer stays highlighted after picking a file
