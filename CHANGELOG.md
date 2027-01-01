@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.7.0
-- German and Italian, following your phone language or chosen in Settings
-- The map turns back to north smoothly
-- Units sit next to their numbers
