@@ -15,4 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.6.0
-- Turn the flat map with two fingers; tap the arrow to point north again
