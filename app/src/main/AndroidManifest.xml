@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
-    <application android:label="AlpiView" android:icon="@mipmap/ic_launcher" android:theme="@style/Night">
+    <application android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_rules" android:label="AlpiView" android:icon="@mipmap/ic_launcher" android:theme="@style/Night">
         <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:configChanges="orientation|screenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

@@ -32,7 +32,9 @@ async function handle(q,req,db){
     const r=await one('INSERT INTO limits(k,n,until) VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until<?3 THEN 1 ELSE n+1 END, until=CASE WHEN until<?3 THEN ?2 ELSE until END RETURNING n',k,now+ms,now)
     if(r.n>max)fail('Too many attempts. Try again later.',429)
   }
-  const ip=req.headers.get('CF-Connecting-IP')||'?'
+  // one IPv6 connection owns billions of addresses, so the whole /64 counts as one
+  let ip=req.headers.get('CF-Connecting-IP')||'?'
+  if(ip.includes(':')){const [h,t='']=ip.split('::'),a=h?h.split(':'):[],b=t?t.split(':'):[];ip=[...a,...Array(Math.max(0,8-a.length-b.length)).fill('0'),...b].slice(0,4).map(x=>parseInt(x,16).toString(16)).join(':')}
   const check=async(u,key)=>{
     if(u&&isKey(key)&&await sha(u.salt+key)===u.hash)return
     fail('Wrong username or password.',403)
@@ -44,17 +46,24 @@ async function handle(q,req,db){
     if(!isKey(q.key))fail('Bad request.')
     if(/zevrogd|admin|alpiview|support|moderator|system|official|root/.test(name))fail('That username is reserved.')
     await limit('signup:'+ip,5,3600000)
+    // invite only; the very first account needs none
+    const first=!(await one('SELECT COUNT(*) AS n FROM users')).n,invite=clip(q.invite,16).toLowerCase()
+    if(!first&&!await one('SELECT 1 FROM invites WHERE code=? AND used_by IS NULL AND expires>?',invite,Date.now()))fail('You need a valid invite code from someone with an account.')
     if(await one('SELECT 1 FROM users WHERE name=?',name))fail('That username is taken.')
     if((await one('SELECT COUNT(*) AS n FROM users')).n>=USERS)fail('No new accounts can be made right now.')
     await limit('signup:all',SIGNUPS,86400000)
+    // claimed in one statement, so one code cannot make two accounts
+    if(!first&&!await one('UPDATE invites SET used_by=?1 WHERE code=?2 AND used_by IS NULL AND expires>?3 RETURNING code',name,invite,Date.now()))fail('That invite code was just used.')
     const salt=rand(16)
     try{await run('INSERT INTO users(name,display,salt,hash,code) VALUES(?,?,?,?,?)',name,clip(q.display,30)||name,salt,await sha(salt+q.key),rand(4))}
-    catch(e){fail('That username is taken.')}
+    catch(e){if(!first)await run('UPDATE invites SET used_by=NULL WHERE code=?',invite);fail('That username is taken.')}
     return login(await one('SELECT * FROM users WHERE name=?',name))
   }
   if(q.action==='login'){
     // per address and name, so a stranger cannot lock you out of your own account
     await limit('ip:'+ip,40,900000);await limit('login:'+ip+':'+clip(q.name,20).toLowerCase(),8,900000)
+    // ceiling across all addresses, against guessing from many places at once
+    await limit('name:'+clip(q.name,20).toLowerCase(),50,3600000)
     const u=await one('SELECT * FROM users WHERE name=?',clip(q.name,20).toLowerCase())
     await check(u,q.key);return login(u)
   }
@@ -65,11 +74,18 @@ async function handle(q,req,db){
   const friend=async id=>await one('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))',me.id,id,id,me.id)
   const unlink=id=>run('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)',me.id,id,id,me.id)
 
-  if(['rename','add','accept','remove','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
+  if(['rename','newcode','invite','add','accept','remove','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
 
   switch(q.action){
     case 'logout': await run('DELETE FROM live WHERE user=?',me.id); await run('DELETE FROM logins WHERE hash=?',th);break
     case 'rename': await run('UPDATE users SET display=? WHERE id=?',clip(q.display,30)||me.name,me.id);break
+    case 'newcode': {const code=rand(4);await run('UPDATE users SET code=? WHERE id=?',code,me.id);return {code}}
+    case 'invite':{
+      // 3 per 30 days; each is good for one account within 7 days
+      const code=rand(8),now=Date.now()
+      if(!await one('INSERT INTO invites(code,by,expires) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM invites WHERE by=?2 AND expires>?4)<3 RETURNING code',code,me.id,now+7*86400000,now-23*86400000))fail('You can make 3 invites in 30 days.')
+      return {invite:code}
+    }
     case 'password':{
       await limit('pw:'+me.id,8,900000);await check(me,q.key);if(!isKey(q.next))fail('Bad request.')
       const salt=rand(16)
@@ -79,7 +95,7 @@ async function handle(q,req,db){
     case 'delete':
       await limit('pw:'+me.id,8,900000)
       await check(me,q.key)
-      await db.batch(['DELETE FROM live WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
+      await db.batch(['DELETE FROM invites WHERE by=?1 AND used_by IS NULL','DELETE FROM live WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(me.id)))
       break
     case 'add':{
       await limit('add:'+me.id,20,3600000)
@@ -87,7 +103,10 @@ async function handle(q,req,db){
       if(!o||o.id===me.id)fail('No one else has that code.')
       if(await friend(o.id))fail('You are already friends.')
       if(await one('SELECT 1 FROM friends WHERE a=? AND b=?',o.id,me.id))await run('UPDATE friends SET ok=1 WHERE a=? AND b=?',o.id,me.id)
-      else await run('INSERT OR IGNORE INTO friends(a,b) VALUES(?,?)',me.id,o.id)
+      else{
+        if((await one('SELECT COUNT(*) AS n FROM friends WHERE a=? AND ok=0',me.id)).n>=10)fail('You have 10 unanswered requests. Cancel one first.')
+        await run('INSERT OR IGNORE INTO friends(a,b) VALUES(?,?)',me.id,o.id)
+      }
       break
     }
     case 'friends': return {list:await all('SELECT u.id,u.display,u.name,f.ok,f.b=?1 AS incoming FROM friends f JOIN users u ON u.id=CASE WHEN f.a=?1 THEN f.b ELSE f.a END WHERE f.a=?1 OR f.b=?1',me.id)}

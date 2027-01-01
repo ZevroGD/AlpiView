@@ -32,6 +32,11 @@
   window.autoPicked=()=>{put('autoSig',0);auto().then(()=>{if(view==='settings')go('settings')})}
   if(native?.autoOn){addEventListener('visibilitychange',auto);setInterval(auto,15000);auto()}
 
+  // a backup file can come from anyone: only known fields, numbers stay numbers
+  const cleanEntry=e=>({id:String(e.id),t:num(e.t),drop:num(e.drop),m:num(e.m),max:num(e.max),longest:num(e.longest),runs:num(e.runs),
+    lifts:Array.isArray(e.lifts)?e.lifts.map(str):[],title:str(e.title),note:str(e.note),shared:str(e.shared)})
+  const cleanDay=(id,d)=>({id,pts:d.pts.map(p=>({lat:num(p.lat),lon:num(p.lon),ele:num(p.ele),t:num(p.t)})),
+    segs:d.segs.map(s=>({type:s.type==='Run'?'Run':'Lift',name:str(s.name),a:Math.max(0,Math.min(d.pts.length-1,Math.floor(num(s.a)))),b:Math.max(0,Math.min(d.pts.length-1,Math.floor(num(s.b)))),m:num(s.m),secs:num(s.secs),drop:num(s.drop),max:num(s.max),avg:num(s.avg),turns:num(s.turns)}))})
   async function restoreFile(file,say){
     try{
       say('Reading…')
@@ -39,8 +44,9 @@
       if(data.app!=='alpiview')throw Error()
       let added=0
       for(const {entry,d} of data.days){
-        if(!/^\d{1,12}$/.test(entry?.id)||!Array.isArray(d?.pts)||!Array.isArray(d?.segs)||history().some(h=>h.id===entry.id))continue
-        if(!put(entry.id,d)||!put('index',[...history(),entry].sort((a,b)=>b.t-a.t)))return say('Storage is full.')
+        if(!/^\d{1,12}$/.test(entry?.id)||!Array.isArray(d?.pts)||!d.pts.length||!Array.isArray(d?.segs)||history().some(h=>h.id===entry.id))continue
+        const e=cleanEntry(entry)
+        if(!put(e.id,cleanDay(e.id,d))||!put('index',[...history(),e].sort((a,b)=>b.t-a.t)))return say('Storage is full.')
         added++
       }
       say(added?`Restored ${added} ${added===1?'day':'days'}.`:'Nothing new in that file.')

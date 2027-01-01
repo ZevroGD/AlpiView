@@ -17,7 +17,7 @@ What’s new|Neuigkeiten|Novità
 Report a problem|Problem melden|Segnala un problema
 Source code|Quellcode|Codice sorgente
 Privacy|Datenschutz|Privacy
-Recordings stay on your phone. The server keeps your account, friends, stashes, the days you share and your live position while you share it.|Aufnahmen bleiben auf deinem Handy. Der Server speichert Konto, Freunde, Stashes, geteilte Tage und deinen Live-Standort, solange du ihn teilst.|Le registrazioni restano sul telefono. Il server conserva account, amici, stash, giornate condivise e la posizione in tempo reale mentre la condividi.
+Your days are on your phone, in backup files you save and in Android’s backup if that is on. The server keeps your account, friends, stashes, the days you share and your live position while you share it.|Deine Tage liegen auf deinem Handy, in deinen Sicherungsdateien und im Android-Backup, falls aktiv. Der Server speichert Konto, Freunde, Stashes, geteilte Tage und deinen Live-Standort, solange du ihn teilst.|I tuoi giorni sono sul telefono, nei file di backup e nel backup Android, se attivo. Il server conserva account, amici, stash, giornate condivise e la posizione in tempo reale mentre la condividi.
 Map, height and lift services receive the area you look at.|Karten-, Höhen- und Liftdienste erfahren, welches Gebiet du ansiehst.|I servizi di mappe, altitudine e impianti ricevono la zona che guardi.
 Made with|Erstellt mit|Realizzato con
 Import|Importieren|Importa
@@ -95,6 +95,11 @@ More options|Mehr Optionen|Altre opzioni
 Username|Benutzername|Nome utente
 Display name|Anzeigename|Nome visualizzato
 Password (8+ characters)|Passwort (ab 8 Zeichen)|Password (min. 8 caratteri)
+Invite code|Einladungscode|Codice invito
+Invite someone|Jemanden einladen|Invita qualcuno
+Create invite code|Einladungscode erstellen|Crea codice invito
+Copied when made. Works once, for 7 days.|Wird beim Erstellen kopiert. Einmal gültig, 7 Tage lang.|Copiato alla creazione. Vale una volta, per 7 giorni.
+New code|Neuer Code|Nuovo codice
 Create account|Konto erstellen|Crea account
 Sign in|Anmelden|Accedi
 One moment…|Einen Moment…|Un momento…

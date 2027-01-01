@@ -1,11 +1,12 @@
 name: APK
 on:
-  push: { paths-ignore: ['site/**', '.github/workflows/site.yml', 'server/**', '.github/workflows/server.yml'] }
+  push: { branches: [main], paths-ignore: ['site/**', '.github/workflows/site.yml', 'server/**', '.github/workflows/server.yml'] }
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

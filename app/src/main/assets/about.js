@@ -12,7 +12,7 @@
       link('Report a problem','https://github.com/ZevroGD/AlpiView/issues'),
       link('Source code','https://github.com/ZevroGD/AlpiView'),
       line('Privacy','h2'),
-      line('Recordings stay on your phone. The server keeps your account, friends, stashes, the days you share and your live position while you share it.'),
+      line('Your days are on your phone, in backup files you save and in Android’s backup if that is on. The server keeps your account, friends, stashes, the days you share and your live position while you share it.'),
       line('Map, height and lift services receive the area you look at.'),
       line('Made with','h2'),
       line('Leaflet, MapLibre GL, jsQR, QR Code Generator, OpenStreetMap, OpenSnowMap, Open-Meteo, Esri, Mapzen'),
