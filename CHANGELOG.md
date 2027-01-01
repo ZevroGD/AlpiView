@@ -15,4 +15,3 @@ Website-only and server-only changes need no entry.
 -->
 
 ## 1.5.0
-- 3D view of a day on real terrain with satellite imagery: open the menu next to the replay controls
