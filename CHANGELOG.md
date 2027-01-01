@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.11.0
-- Your own position is always on the map
-- While recording, the app shows your track, lifts and numbers live
-- Less text
