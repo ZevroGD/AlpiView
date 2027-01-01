@@ -1,7 +1,6 @@
 // the "i" in the corner of the menu: what the app is, where to go, what leaves the phone
 {
   const link=(label,url)=>{const a=el('a','aboutlink');a.href=url;a.textContent=label;return a}
-  const DONATE={'Ko-fi':'',PayPal:''} // put your https links here
   function about(){
     const back=el('div',''),box=el('div','');back.id='menu';box.className='about';back.append(box)
     back.onclick=e=>{if(e.target===back)back.remove()}
@@ -14,8 +13,6 @@
       link('Source code','https://github.com/ZevroGD/AlpiView'),
       line('Free, for good','h2'),
       line('AlpiView stays free, with no ads and no trackers.'),
-      line('If it made a ski day better, a small donation helps keep the server running. Only if you like. Thank you!'),
-      ...['Ko-fi','PayPal'].map(n=>DONATE[n]?link(n,DONATE[n]):btn(n,b=>{b.textContent='Donations are not set up yet'},'card wide')),
       line('Privacy','h2'),
       line('Your days are on your phone, in backup files you save and in Android’s backup if that is on. The server keeps your account, friends, stashes, the days you share and your live position while you share it.'),
       line('Map, height and lift services receive the area you look at.'),

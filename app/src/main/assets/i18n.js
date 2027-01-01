@@ -102,8 +102,6 @@ Copied when made. Works once, for 7 days.|Wird beim Erstellen kopiert. Einmal g�
 New code|Neuer Code|Nuovo codice
 Free, for good|Für immer kostenlos|Gratis per sempre
 AlpiView stays free, with no ads and no trackers.|AlpiView bleibt kostenlos, ohne Werbung und ohne Tracker.|AlpiView resta gratis, senza pubblicità e senza tracker.
-If it made a ski day better, a small donation helps keep the server running. Only if you like. Thank you!|Wenn es deinen Skitag schöner gemacht hat, hilft eine kleine Spende, den Server am Laufen zu halten. Nur wenn du magst. Danke!|Se ti ha reso più bella una giornata sugli sci, una piccola donazione aiuta a tenere acceso il server. Solo se ti va. Grazie!
-Donations are not set up yet|Spenden sind noch nicht eingerichtet|Le donazioni non sono ancora attive
 You need a valid invite code from someone with an account.|Du brauchst einen gültigen Einladungscode von jemandem mit Konto.|Serve un codice invito valido da qualcuno che ha un account.
 That invite code was just used.|Dieser Einladungscode wurde gerade benutzt.|Questo codice invito è appena stato usato.
 You can make 3 invites in 30 days.|Du kannst 3 Einladungen in 30 Tagen erstellen.|Puoi creare 3 inviti ogni 30 giorni.

@@ -15,4 +15,7 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
+## 1.16.0
+- Removed the donation buttons.
+
 ## 1.15.0
