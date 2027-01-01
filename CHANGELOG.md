@@ -15,4 +15,5 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.7.1
+## 1.8.0
+- An “i” button in the menu with info, links and privacy notes

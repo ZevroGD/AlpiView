@@ -2,6 +2,16 @@
 // Each row is: English|German|Italian. A new string in the app needs a row here.
 {
   const rows=`Record|Aufnehmen|Registra
+About|Über|Informazioni
+A ski tracker: runs, lifts, season history and friends.|Ein Ski-Tracker: Abfahrten, Lifte, Saisonverlauf und Freunde.|Un tracker per lo sci: discese, impianti, stagione e amici.
+Website|Webseite|Sito web
+What’s new|Neuigkeiten|Novità
+Report a problem|Problem melden|Segnala un problema
+Source code|Quellcode|Codice sorgente
+Privacy|Datenschutz|Privacy
+Recordings stay on your phone. The server keeps your account, friends, stashes and the days you share.|Aufnahmen bleiben auf deinem Handy. Der Server speichert Konto, Freunde, Stashes und geteilte Tage.|Le registrazioni restano sul telefono. Il server conserva account, amici, stash e giornate condivise.
+Map, height and lift services receive the area you look at.|Karten-, Höhen- und Liftdienste erfahren, welches Gebiet du ansiehst.|I servizi di mappe, altitudine e impianti ricevono la zona che guardi.
+Made with|Erstellt mit|Realizzato con
 Import|Importieren|Importa
 Last track|Zuletzt|Ultima
 Record a day, or import a GPX or TCX file.|Nimm einen Tag auf oder importiere eine GPX- oder TCX-Datei.|Registra una giornata o importa un file GPX o TCX.

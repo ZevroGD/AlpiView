@@ -1,0 +1,29 @@
+// the "i" in the corner of the menu: what the app is, where to go, what leaves the phone
+{
+  const link=(label,url)=>{const a=el('a','aboutlink');a.href=url;a.textContent=label;return a}
+  function about(){
+    const back=el('div',''),box=el('div','');back.id='menu';box.className='about';back.append(box)
+    back.onclick=e=>{if(e.target===back)back.remove()}
+    const version=native?.version?.()
+    box.append(line('AlpiView','h2'),...(version?[line(`AlpiView ${version}`)]:[]),
+      line('A ski tracker: runs, lifts, season history and friends.'),
+      link('Website','https://alpiview.pages.dev'),
+      link('What’s new','https://github.com/ZevroGD/AlpiView/releases'),
+      link('Report a problem','https://github.com/ZevroGD/AlpiView/issues'),
+      link('Source code','https://github.com/ZevroGD/AlpiView'),
+      line('Privacy','h2'),
+      line('Recordings stay on your phone. The server keeps your account, friends, stashes and the days you share.'),
+      line('Map, height and lift services receive the area you look at.'),
+      line('Made with','h2'),
+      line('Leaflet, MapLibre GL, jsQR, QR Code Generator, OpenStreetMap, OpenSnowMap, Open-Meteo, Esri, Mapzen'),
+      btn('Close',()=>back.remove(),'card wide'))
+    document.body.append(back)
+  }
+  const open=$('burger').onclick
+  $('burger').onclick=e=>{
+    open(e)
+    const b=el('button','','i');b.id='about';b.setAttribute('aria-label','About')
+    b.onclick=()=>{$('nav').hidden=true;about()}
+    $('nav').firstElementChild.append(b)
+  }
+}
