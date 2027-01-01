@@ -176,9 +176,50 @@ public class MainActivity extends Activity {
             ready.delete();
             return;
         }
+        if (req == 3) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            try {
+                // keeps the right to rewrite this one file after restarts
+                getContentResolver().takePersistableUriPermission(data.getData(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                getSharedPreferences("auto", 0).edit().putString("uri", data.getData().toString()).apply();
+                page.evaluateJavascript("window.autoPicked && autoPicked()", null);
+            } catch (SecurityException e) {
+                android.widget.Toast.makeText(this, "That place does not allow automatic saving", android.widget.Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         if (req != 1 || picker == null) return;
         picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
         picker = null;
+    }
+
+    @JavascriptInterface public boolean autoOn() { return getSharedPreferences("auto", 0).contains("uri"); }
+
+    @JavascriptInterface public void autoPick(String name) {
+        runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/gzip").putExtra(Intent.EXTRA_TITLE, name), 3));
+    }
+
+    /** Rewrites the chosen file without asking. */
+    @JavascriptInterface public boolean autoWrite(String base64) {
+        String uri = getSharedPreferences("auto", 0).getString("uri", null);
+        if (uri == null) return false;
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(Uri.parse(uri), "wt")) {
+            out.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface public void autoOff() {
+        String uri = getSharedPreferences("auto", 0).getString("uri", null);
+        if (uri != null) try {
+            getContentResolver().releasePersistableUriPermission(Uri.parse(uri),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException ignored) { }
+        getSharedPreferences("auto", 0).edit().clear().apply();
     }
 
     /** Holds the file in the cache while the person picks where it goes, for example Google Drive. */

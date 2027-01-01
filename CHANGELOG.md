@@ -15,4 +15,5 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
-## 1.8.2
+## 1.9.0
+- Save automatically: pick a file once and it is updated when your days change

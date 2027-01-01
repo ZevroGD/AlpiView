@@ -2,6 +2,8 @@
 // Each row is: English|German|Italian. A new string in the app needs a row here.
 {
   const rows=`Record|Aufnehmen|Registra
+Save automatically|Automatisch sichern|Salva automaticamente
+The last automatic save failed. Switch it off and on to choose the file again.|Die letzte automatische Sicherung schlug fehl. Aus- und wieder einschalten, um die Datei neu zu wählen.|L’ultimo salvataggio automatico è fallito. Disattiva e riattiva per scegliere di nuovo il file.
 About|Über|Informazioni
 A ski tracker: runs, lifts, season history and friends.|Ein Ski-Tracker: Abfahrten, Lifte, Saisonverlauf und Freunde.|Un tracker per lo sci: discese, impianti, stagione e amici.
 Website|Webseite|Sito web

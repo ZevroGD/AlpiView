@@ -7,13 +7,31 @@
   }
   // 5 decimals is about a metre; the extra digits only made a full day too big to upload
   const slim=d=>({...d,pts:d.pts.map(p=>({...p,lat:+p.lat.toFixed(5),lon:+p.lon.toFixed(5),ele:+p.ele.toFixed(1)}))})
+  const collect=()=>history().map(({spark,...entry})=>({entry,d:get(entry.id)})).filter(x=>x.d).map(x=>({entry:x.entry,d:slim(x.d)}))
+  const pack=days=>pack64({app:'alpiview',days})
   async function saveFile(say){
     say('Preparing…')
-    const days=history().map(({spark,...entry})=>({entry,d:get(entry.id)})).filter(x=>x.d).map(x=>({entry:x.entry,d:slim(x.d)}))
+    const days=collect()
     if(!days.length)return say('No sessions to save yet.')
-    const ok=native.saveBackup(await pack64({app:'alpiview',days}),`alpiview-${new Date().toISOString().slice(0,10)}.json.gz`)
+    const ok=native.saveBackup(await pack(days),`alpiview-${new Date().toISOString().slice(0,10)}.json.gz`)
     say(ok?'':'Could not prepare the file.')
   }
+
+  // automatic: one chosen file, rewritten when the days change
+  let busy=false,failed=false
+  const sign=()=>JSON.stringify(history().map(h=>[h.id,h.title||'',h.note||'']))
+  async function auto(){
+    if(busy||!native?.autoOn?.())return
+    const now=sign(),days=history().length
+    // never replace a backup with an empty one
+    if(!days||now===get('autoSig'))return
+    busy=true
+    try{failed=!native.autoWrite(await pack(collect()));if(!failed)put('autoSig',now)}catch(e){failed=true}
+    busy=false
+  }
+  window.autoPicked=()=>{put('autoSig',0);auto().then(()=>{if(view==='settings')go('settings')})}
+  if(native?.autoOn){addEventListener('visibilitychange',auto);setInterval(auto,15000);auto()}
+
   async function restoreFile(file,say){
     try{
       say('Reading…')
@@ -32,6 +50,17 @@
     const box=el('div','group'),status=line(''),say=t=>status.textContent=t
     const pick=el('input');pick.type='file';pick.hidden=true
     pick.onchange=()=>{if(pick.files[0])restoreFile(pick.files[0],say);pick.value=''}
+    if(native.autoOn){
+      const b=el('button','switch','<span>Save automatically</span><i></i>'),item=el('div','item'),on=native.autoOn()
+      b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.classList.toggle('on',on)
+      b.onclick=()=>{
+        if(native.autoOn()){native.autoOff();b.classList.remove('on');b.setAttribute('aria-checked',false);say('')}
+        else if(!history().length)say('No sessions to save yet.')
+        else native.autoPick('alpiview-auto.json.gz')
+      }
+      item.append(b);box.append(item)
+      if(on&&failed)say('The last automatic save failed. Switch it off and on to choose the file again.')
+    }
     box.append(btn('Save backup',()=>saveFile(say),'go wide'),btn('Restore from file',()=>pick.click(),'card wide'),pick,status)
     $('page').append(line('Backup file','h2'),box)
   }
