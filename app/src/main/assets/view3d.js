@@ -6,7 +6,7 @@
     const js=el('script');js.src='maplibre-gl.js';js.onload=ok;js.onerror=()=>{loading=null;no(Error('Could not load 3D.'))}
     document.head.append(css,js)
   })
-  const close=()=>{clearInterval(ticking);people=[];watch?.disconnect();gl?.remove();box?.remove();gl=box=rider=null;document.body.classList.remove('in3d')}
+  const close=()=>{label(false);clearInterval(ticking);people=[];watch?.disconnect();gl?.remove();box?.remove();gl=box=rider=null;document.body.classList.remove('in3d')}
   // the camera follows as on the flat map: glides after a playing dot, centres a scrubbed one,
   // and lets go once the map is dragged. Angle, tilt and zoom stay as they are
   window.riderMoved=(ll,how)=>{
@@ -34,23 +34,25 @@
 
   async function open3d(pts,segs){
     close()
-    box=el('div','');box.id='view3d'
-    const canvas=el('div',''),note=el('p','','Loading terrain…'),x=btn('2D',close,'card')
-    box.append(canvas,note,x);document.body.append(box);document.body.classList.add('in3d')
+    box=el('div','');box.id='view3d';label(true)
+    const canvas=el('div',''),note=el('p','','Loading terrain…')
+    box.append(canvas,note);document.body.append(box);document.body.classList.add('in3d')
     // follow the panel as it is dragged; the 18px tucks under its rounded corners
     watch=new ResizeObserver(()=>{if(box){box.style.height=$('mapbox').offsetHeight+18+'px';gl?.resize()}});watch.observe($('mapbox'))
     const mine=box
     try{
       await load()
       if(box!==mine)return
-      const bounds=pts.reduce((b,p)=>b.extend([p.lon,p.lat]),new maplibregl.LngLatBounds())
-      gl=new maplibregl.Map({container:canvas,bounds,fitBoundsOptions:{padding:40},maxPitch:75,pixelRatio:Math.min(1.5,devicePixelRatio),
+      // without a day open, look at the same place as the flat map (which counts zoom one level higher)
+      const c=map.getCenter(),view=pts.length?{bounds:pts.reduce((b,p)=>b.extend([p.lon,p.lat]),new maplibregl.LngLatBounds()),fitBoundsOptions:{padding:40}}
+        :{center:[c.lng,c.lat],zoom:map.getZoom()-1}
+      gl=new maplibregl.Map({container:canvas,...view,maxPitch:75,pixelRatio:Math.min(1.5,devicePixelRatio),
         attributionControl:false,style:{version:8,
           sources:{
             photo:raster('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxzoom:17,attribution:'Imagery © Esri'}),
             pistes:raster('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxzoom:18,attribution:'Pistes © OpenStreetMap, OpenSnowMap'}),
             height:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:14,encoding:'terrarium',attribution:'Terrain: Mapzen, AWS'},
-            track:{type:'geojson',data:{type:'FeatureCollection',features:[line(pts,'#fff'),
+            track:{type:'geojson',data:{type:'FeatureCollection',features:pts.length<2?[]:[line(pts,'#fff'),
               ...segs.map(s=>line(pts.slice(s.a,s.b+1),s.type==='Run'?cfg.run:cfg.lift))]}}
           },
           layers:[{id:'photo',type:'raster',source:'photo'},{id:'pistes',type:'raster',source:'pistes'},
@@ -83,8 +85,12 @@
   show=(pts,segs)=>{
     before(pts,segs)
     if(box)open3d(pts,segs)
-    $('replay')?.append(dotsButton([['View in 3D',()=>open3d(pts,segs)]]))
   }
+  // one button, always in the same corner, switching between the two maps
+  const toggle=el('button','','3D');toggle.id='three'
+  const label=three=>toggle.textContent=three?'2D':'3D'
+  toggle.onclick=()=>box?close():open3d(current?.pts||[],current?.segs||[])
+  setTimeout(()=>$('mapbox').append(toggle))
   const back=window.back
   window.back=()=>{if(box&&$('nav').hidden&&view==='map'){close();return true}return back()}
   // leaving the map for another page ends 3D
