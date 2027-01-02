@@ -32,11 +32,13 @@
   const raster=(url,more)=>({type:'raster',tiles:[url],tileSize:256,...more})
   const line=(pts,color)=>({type:'Feature',properties:{color},geometry:{type:'LineString',coordinates:pts.map(p=>[p.lon,p.lat])}})
 
-  async function open3d(pts,segs){
+  async function open3d(pts,segs,from2d){
     close()
     box=el('div','');box.id='view3d';label(true)
     const canvas=el('div',''),note=el('p','','Loading terrain…')
-    box.append(canvas,note);document.body.append(box);document.body.classList.add('in3d')
+    // the flat map stays on screen until the terrain is drawn
+    box.append(canvas,note);document.body.append(box)
+    box.style.cssText='background:transparent;pointer-events:none';canvas.style.opacity=0
     // follow the panel as it is dragged; the 18px tucks under its rounded corners
     watch=new ResizeObserver(()=>{if(box){box.style.height=$('mapbox').offsetHeight+18+'px';gl?.resize()}});watch.observe($('mapbox'))
     const mine=box
@@ -44,8 +46,10 @@
       await load()
       if(box!==mine)return
       // without a day open, look at the same place as the flat map (which counts zoom one level higher)
-      const c=map.getCenter(),view=pts.length?{bounds:pts.reduce((b,p)=>b.extend([p.lon,p.lat]),new maplibregl.LngLatBounds()),fitBoundsOptions:{padding:40}}
-        :{center:[c.lng,c.lat],zoom:map.getZoom()-1}
+      const c=map.getCenter(),turned=parseFloat($('map').style.transform.slice(7))||0
+      // switching over starts from exactly what the flat map shows, so the crossfade does not jump
+      const view=pts.length&&!from2d?{bounds:pts.reduce((b,p)=>b.extend([p.lon,p.lat]),new maplibregl.LngLatBounds()),fitBoundsOptions:{padding:40}}
+        :{center:[c.lng,c.lat],zoom:map.getZoom()-1,bearing:-turned}
       gl=new maplibregl.Map({container:canvas,...view,maxPitch:75,pixelRatio:Math.min(1.5,devicePixelRatio),
         attributionControl:false,style:{version:8,
           sources:{
@@ -63,7 +67,16 @@
       gl.on('dragstart',()=>window.riderLetGo?.())
       fingers=false
       for(const [n,v] of [['touchstart',true],['touchend',false],['touchcancel',false]])canvas.addEventListener(n,e=>fingers=v&&e.touches.length>0||e.touches.length>0,{passive:true})
-      gl.once('load',()=>{note.remove();gl.easeTo({pitch:60,duration:800})})
+      gl.once('load',()=>{
+        note.remove();box.style.pointerEvents=''
+        canvas.style.transition='opacity .4s';canvas.style.opacity=1
+        const shown=gl
+        setTimeout(()=>{
+          if(gl!==shown)return
+          document.body.classList.add('in3d');box.style.background=''
+          gl.easeTo({pitch:60,duration:800})
+        },420)
+      })
       gl.on('error',()=>{if(note.isConnected)note.textContent='Waiting for map data. 3D needs a connection.'})
     }catch(e){if(box===mine)note.textContent='3D does not work here: '+e.message}
   }
@@ -108,7 +121,7 @@
   // one button, always in the same corner, switching between the two maps
   const toggle=el('button','','3D');toggle.id='three'
   const label=three=>toggle.textContent=three?'2D':'3D'
-  toggle.onclick=()=>box?flat():open3d(current?.pts||[],current?.segs||[])
+  toggle.onclick=()=>box?flat():open3d(current?.pts||[],current?.segs||[],true)
   setTimeout(()=>$('mapbox').append(toggle))
   const back=window.back
   window.back=()=>{if(box&&$('nav').hidden&&view==='map'){flat();return true}return back()}
