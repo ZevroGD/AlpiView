@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.21.1
-- Fixed: the 3D button could sometimes be missing.
-
-## 1.21.0
