@@ -120,10 +120,13 @@
   }
   // one button, always in the same corner, switching between the two maps
   const toggle=el('button','','3D');toggle.id='three'
+  const kind=el('button','','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>');kind.id='kind'
+  kind.setAttribute('aria-label','Map style')
+  kind.onclick=()=>{const all=Object.keys(MAPS);cfg.map=all[(all.indexOf(cfg.map)+1)%all.length];put('cfg',cfg);apply()}
   const label=three=>toggle.textContent=three?'2D':'3D'
   toggle.onclick=()=>box?flat():open3d(current?.pts||[],current?.segs||[],true)
   // mapbox is made by a later script, which a timer could beat
-  addEventListener('DOMContentLoaded',()=>$('mapbox').append(toggle))
+  addEventListener('DOMContentLoaded',()=>$('mapbox').append(kind,toggle))
   const back=window.back
   window.back=()=>{if(box&&$('nav').hidden&&view==='map'){flat();return true}return back()}
   // leaving the map for another page ends 3D

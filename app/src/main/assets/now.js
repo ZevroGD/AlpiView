@@ -1,6 +1,6 @@
 // your own position on the map, and the day building up live while recording. Nothing leaves the phone
 if(native?.here){
-  let me=null,centred=false
+  let me=null,centred=!!seen&&!native.recording()
   const where=()=>{
     const s=!document.hidden&&native.here()
     if(!s)return
