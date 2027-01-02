@@ -144,6 +144,7 @@ waiting for an answer|wartet auf Antwort|in attesa di risposta
 Cancel request|Anfrage zurückziehen|Annulla richiesta
 No friends yet. Swap codes with someone.|Noch keine Freunde. Tauscht eure Codes aus.|Ancora nessun amico. Scambiate i codici.
 Shared with friends|Mit Freunden geteilt|Condivisa con gli amici
+Uploading…|Wird hochgeladen…|Caricamento…
 Share with friends|Mit Freunden teilen|Condividi con gli amici
 Stop sharing|Nicht mehr teilen|Non condividere più
 Edit name and note|Name und Notiz ändern|Modifica nome e nota

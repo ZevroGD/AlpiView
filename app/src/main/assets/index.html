@@ -176,13 +176,19 @@ body.day #grip{padding:16px 0 14px}
 .stats i,.hero i{font-style:normal;font-size:.55em;margin-left:3px;opacity:.7}
 .season{display:flex;justify-content:space-between;align-items:baseline;margin:6px 4px 10px;color:var(--mute);font-size:13px}
 .season b{font:800 20px sans-serif-condensed,system-ui;color:var(--ink)}
-.has.dayc{align-items:flex-start;padding:10px 4px 0 0;overflow:hidden;margin-bottom:14px}
+.has.dayc{position:relative;padding:10px 0 0;overflow:hidden;margin-bottom:14px}
+.dayc>:not(.body){position:absolute;top:10px;right:4px}
 .dayc .body{padding:4px 0 0 16px}
 .dayc strong{display:block;font-size:19px}
 .dayc small{color:var(--mute)}
 .has .body .stats b{font-size:22px}
 .has .body .stats i{display:inline;font-size:12px}
-.spark{display:block;width:calc(100% + 68px);margin:10px 0 0 -16px;height:44px}
+.dayc strong,.dayc small{padding-right:52px}
+.badge{display:flex;width:max-content;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border-radius:99px;background:var(--sel);color:var(--ink);font-size:12px}
+.badge svg{width:15px;height:15px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.badge .spin{width:10px;height:10px;border:2px solid var(--soft);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spark{display:block;width:calc(100% + 16px);margin:10px 0 0 -16px;height:44px}
 .spark polygon{fill:var(--piste);opacity:.18}
 .spark polyline{fill:none;stroke:var(--piste);stroke-width:2;vector-effect:non-scaling-stroke}
 .hero{position:relative;overflow:hidden;border-radius:26px;padding:20px 20px 70px;background:linear-gradient(160deg,#0b2b4a,#1769aa);color:#fff}

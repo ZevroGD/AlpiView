@@ -1,3 +1,10 @@
+// days on their way to the server, so History can show it
+const UPLOADING=new Set()
+async function upload(s){
+  const redraw=()=>{if(view==='history')go('history')}
+  UPLOADING.add(s.id);redraw()
+  try{await share(s)}finally{UPLOADING.delete(s.id);redraw()}
+}
 const API='https://alpiview.alpiview-3496f2.workers.dev'
 let acct=get('account')
 const setAcct=a=>{acct=a;put('account',a)}
@@ -125,15 +132,19 @@ window.SOCIAL={
   historyRow(s,body){
     const shared=!!acct&&s.shared===acct.name
     const save=next=>put('index',history().map(h=>h.id===s.id?next:h))
-    if(shared)body.append(line('Shared with friends','i'))
+    const state=UPLOADING.has(s.id)?['Uploading…','<i class="spin"></i>']:shared?['Shared with friends','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-8 13-8 13 0M16 5a3.5 3.5 0 010 7M18 14.500c2.500.8 3.500 2.800 3.500 5.500"/></svg>']:null
+    if(state){
+      const badge=el('span','badge',state[1]);badge.append(line(state[0],'span'))
+      body.insertBefore(badge,body.querySelector('.spark'))
+    }
     let row
     const rows=[['Edit name and note',()=>{
       const t=field('Name','text',s.title||''),n=field('Note','text',s.note||''),form=el('div','group')
-      form.append(t,n,btn('Save',async()=>{const next={...s,title:t.value.trim(),note:n.value.trim()};save(next);if(shared)await share(next);go('history')},'go wide'))
+      form.append(t,n,btn('Save',async()=>{const next={...s,title:t.value.trim(),note:n.value.trim()};save(next);if(shared)await upload(next);go('history')},'go wide'))
       row.replaceWith(form)
     }]]
     if(acct)rows.push([shared?'Stop sharing':'Share with friends',async()=>{
-      shared?await api('unshare',{id:s.id}):await share(s)
+      shared?await api('unshare',{id:s.id}):await upload(s)
       save({...s,shared:shared?'':acct.name});go('history')}])
     rows.push(['Delete session',async()=>{
       if(s.shared){if(s.shared!==acct?.name)throw Error(`Sign in as ${s.shared} first, so the shared copy is removed too.`);await api('unshare',{id:s.id})}

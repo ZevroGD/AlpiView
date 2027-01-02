@@ -12,7 +12,7 @@
       const s=history().find(h=>h.id===id)
       if(!s||s.shared){unqueue(id);continue}
       try{
-        await share(s)
+        await upload(s)
         // it may have been deleted while uploading
         if(!history().some(h=>h.id===id))await api('unshare',{id})
         else{put('index',history().map(h=>h.id===id?{...h,shared:by}:h));sent++}
