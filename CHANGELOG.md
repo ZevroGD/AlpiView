@@ -16,7 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.22.0
-- History shows a spinner while a day uploads, and a clearer badge once it is shared.
-- Fixed: the height graph stopped short of the edge of its card.
-
-## 1.21.3
