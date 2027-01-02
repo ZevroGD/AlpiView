@@ -122,7 +122,8 @@
   const toggle=el('button','','3D');toggle.id='three'
   const label=three=>toggle.textContent=three?'2D':'3D'
   toggle.onclick=()=>box?flat():open3d(current?.pts||[],current?.segs||[],true)
-  setTimeout(()=>$('mapbox').append(toggle))
+  // mapbox is made by a later script, which a timer could beat
+  addEventListener('DOMContentLoaded',()=>$('mapbox').append(toggle))
   const back=window.back
   window.back=()=>{if(box&&$('nav').hidden&&view==='map'){flat();return true}return back()}
   // leaving the map for another page ends 3D
