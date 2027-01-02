@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.21.0
-- The flat map stays visible while the 3D terrain loads, then fades into it.
-
-## 1.20.0
