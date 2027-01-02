@@ -86,13 +86,32 @@
     before(pts,segs)
     if(box)open3d(pts,segs)
   }
+  // back to flat: the camera tilts down first, then the flat map, set to the same spot, shows through
+  let leaving=null
+  const flat=()=>{
+    const m=gl,mine=box
+    if(!m||!m.loaded()&&m.getPitch()===0)return close()
+    if(leaving===mine)return
+    leaving=mine
+    const turned=parseFloat($('map').style.transform.slice(7))||0
+    m.stop();m.easeTo({pitch:0,bearing:-turned,duration:700})
+    setTimeout(()=>{
+      if(box!==mine)return
+      const c=m.getCenter()
+      map.setView([c.lat,c.lng],m.getZoom()+1,{animate:false})
+      // visible again underneath, so the fade has something to fade into
+      document.body.classList.remove('in3d')
+      mine.style.transition='opacity .25s';mine.style.opacity=0
+      setTimeout(()=>{if(box===mine)close()},260)
+    },720)
+  }
   // one button, always in the same corner, switching between the two maps
   const toggle=el('button','','3D');toggle.id='three'
   const label=three=>toggle.textContent=three?'2D':'3D'
-  toggle.onclick=()=>box?close():open3d(current?.pts||[],current?.segs||[])
+  toggle.onclick=()=>box?flat():open3d(current?.pts||[],current?.segs||[])
   setTimeout(()=>$('mapbox').append(toggle))
   const back=window.back
-  window.back=()=>{if(box&&$('nav').hidden&&view==='map'){close();return true}return back()}
+  window.back=()=>{if(box&&$('nav').hidden&&view==='map'){flat();return true}return back()}
   // leaving the map for another page ends 3D
   addEventListener('click',()=>setTimeout(()=>{if(box&&view!=='map')close()}))
   if(current)show(current.pts,current.segs)
