@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.20.0
-- Going from 3D back to the flat map is animated too.
-
-## 1.19.0
