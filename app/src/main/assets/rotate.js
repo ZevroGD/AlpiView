@@ -56,27 +56,42 @@
   })
 
   const angle=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX)*180/Math.PI
-  // capture phase: the map is resized before Leaflet starts its pinch
-  frame.addEventListener('touchstart',e=>{
-    if(e.touches.length!==2||document.body.classList.contains('editing'))return
-    cancelAnimationFrame(anim)
-    if(!big)size(true)
-    start={a:angle(e.touches),b:bearing,on:!!bearing}
-  },true)
-  frame.addEventListener('touchmove',e=>{
+  // one handler for pinch and twist, so neither can lock the other out
+  map.touchZoom.disable()
+  const points=t=>{const a=map.mouseEventToContainerPoint(t[0]),b=map.mouseEventToContainerPoint(t[1]);return{mid:a.add(b).divideBy(2),dist:a.distanceTo(b)||1}}
+  let nodes=[]
+  const move=e=>{
     if(!start||e.touches.length!==2)return
-    const d=((angle(e.touches)-start.a)%360+540)%360-180
-    // a small wobble while pinching must not turn the map
-    if(!start.on&&Math.abs(d)>12){start.on=true;start.b-=d}
-    if(start.on)set(start.b+d)
-  },true)
-  const end=e=>{
-    if(!start||e.touches.length)return
-    start=null
-    // nearly north counts as north; the map keeps its size, resizing here made every pinch stall
-    if(Math.abs(bearing)<5)set(0)
+    e.preventDefault()
+    if(!document.body.classList.contains('editing')){
+      const d=((angle(e.touches)-start.a)%360+540)%360-180
+      // a small wobble while pinching must not turn the map
+      if(!start.on&&Math.abs(d)>12){start.on=true;start.b-=d}
+      if(start.on)set(start.b+d)
+    }
+    const p=points(e.touches),zoom=map._limitZoom(map.getScaleZoom(p.dist/start.dist,start.zoom))
+    const centre=map.unproject(map.project(start.at,zoom).subtract(p.mid.subtract(map.getSize().divideBy(2))),zoom)
+    if(!start.moved){start.moved=true;map._moveStart(true,false)}
+    map._move(centre,zoom,{pinch:true,round:false})
   }
-  frame.addEventListener('touchend',end,true);frame.addEventListener('touchcancel',end,true)
+  const end=e=>{
+    if(!start||e.touches.length>1)return
+    if(start.moved)map._resetView(map.getCenter(),map.getZoom(),true)
+    start=null
+    for(const n of nodes){n.removeEventListener('touchmove',move);n.removeEventListener('touchend',end);n.removeEventListener('touchcancel',end)}
+    nodes=[]
+  }
+  frame.addEventListener('touchstart',e=>{
+    if(start||e.touches.length!==2||!el0.contains(e.target))return
+    cancelAnimationFrame(anim)
+    if(!big&&!document.body.classList.contains('editing'))size(true)
+    map._stop()
+    const p=points(e.touches)
+    start={a:angle(e.touches),b:bearing,on:!!bearing,dist:p.dist,zoom:map.getZoom(),at:map.containerPointToLatLng(p.mid),moved:false}
+    // listen on the touched elements: one that the map removes mid-gesture still gets its events
+    nodes=[...new Set([e.touches[0].target,e.touches[1].target])]
+    for(const n of nodes){n.addEventListener('touchmove',move,{passive:false});n.addEventListener('touchend',end);n.addEventListener('touchcancel',end)}
+  },true)
   new ResizeObserver(()=>{if(big)size(true)}).observe(frame)
 
   // a newly opened day is framed north up, and the stash editor drags points, so both start straight

@@ -15,4 +15,8 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
+## 1.19.0
+- The map no longer snaps to north on its own.
+- Pinch and twist are one gesture now, so you can rotate and then zoom.
+
 ## 1.18.0
