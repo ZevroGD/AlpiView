@@ -50,14 +50,14 @@ if(native&&native.recordings){
   // HyperOS can stop apps despite their notification, so say it once, before the first recording
   function batteryTip(){
     const back=el('div',''),box=el('div','');back.id='menu';back.append(box)
-    const close=()=>{put('batteryTip',1);back.remove()}
-    box.append(line('Keep recording alive','h2'),line('Some phones stop apps to save battery. In the app settings, set battery saver to “No restrictions” and turn on Autostart.'),
-      btn('Open app settings',()=>{close();native.appSettings()},'go wide'),btn('Start recording',()=>{close();begin()},'card wide'))
+    const close=()=>back.remove()
+    box.append(line('Keep recording alive','h2'),line('Android may stop recording to save battery. Allow AlpiView to use the battery without restrictions.'),
+      btn('Remove battery restriction',()=>{close();native.unrestrict()},'go wide'),btn('Start recording',()=>{close();begin()},'card wide'))
     document.body.append(back)
   }
   rec.onclick=()=>{
     if(native.recording()){native.stop();say('Recording saved.');setTimeout(()=>work(true),600)}
-    else if(!get('batteryTip'))batteryTip()
+    else if(!native.unrestricted())batteryTip()
     else begin()
   }
   last.onclick=()=>{

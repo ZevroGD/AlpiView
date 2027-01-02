@@ -15,4 +15,7 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
+## 1.18.0
+- Before recording, AlpiView asks to lift Android’s battery restriction if it is still on.
+
 ## 1.17.0

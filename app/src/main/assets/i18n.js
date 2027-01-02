@@ -108,6 +108,8 @@ You can make 3 invites in 30 days.|Du kannst 3 Einladungen in 30 Tagen erstellen
 You have 10 unanswered requests. Cancel one first.|Du hast 10 offene Anfragen. Brich zuerst eine ab.|Hai 10 richieste in sospeso. Annullane prima una.
 Admin|Admin|Admin
 Show all accounts|Alle Konten anzeigen|Mostra tutti gli account
+Android may stop recording to save battery. Allow AlpiView to use the battery without restrictions.|Android kann die Aufnahme beenden, um Akku zu sparen. Erlaube AlpiView, den Akku ohne Einschränkungen zu nutzen.|Android può interrompere la registrazione per risparmiare batteria. Consenti ad AlpiView di usare la batteria senza restrizioni.
+Remove battery restriction|Akku-Einschränkung aufheben|Rimuovi il limite batteria
 Create account|Konto erstellen|Crea account
 Sign in|Anmelden|Accedi
 One moment…|Einen Moment…|Un momento…

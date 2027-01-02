@@ -347,6 +347,20 @@ public class MainActivity extends Activity {
                 Uri.parse("package:" + getPackageName())));
     }
 
+    @JavascriptInterface public boolean unrestricted() {
+        return getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    /** Android's own one-tap question; the app's settings page if a phone does not offer it. */
+    @JavascriptInterface public void unrestrict() {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) { appSettings(); }
+        });
+    }
+
     @JavascriptInterface public String track() {
         try {
             String body = new String(Files.readAllBytes(RecordService.file(this).toPath()), "UTF-8");
