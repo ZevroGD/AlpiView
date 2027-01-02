@@ -76,7 +76,8 @@
   }
   const end=e=>{
     if(!start||e.touches.length>1)return
-    if(start.moved)map._resetView(map.getCenter(),map.getZoom(),true)
+    // a full view reset would drop every tile and flash the background
+    if(start.moved){map._move(map.getCenter(),map.getZoom());map._moveEnd(true)}
     start=null
     for(const n of nodes){n.removeEventListener('touchmove',move);n.removeEventListener('touchend',end);n.removeEventListener('touchcancel',end)}
     nodes=[]
