@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putInt("bg", c).apply();
             if (Build.VERSION.SDK_INT >= 33) getSplashScreen().setSplashScreenTheme(themeFor(c));
             page.setBackgroundColor(c);
-            page.setVisibility(View.VISIBLE);
             getWindow().getDecorView().setSystemUiVisibility(light
                     ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         });
@@ -120,6 +119,11 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(this, "App");
         // the page can use the App bridge, so no other page may ever be loaded here: links open in the browser
         web.setWebViewClient(new WebViewClient() {
+            // shown only once every script has built its part, or the half-made screen flashes by
+            @Override public void onPageFinished(WebView v, String url) {
+                v.postDelayed(() -> v.setVisibility(View.VISIBLE), 150);
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if ("https".equals(r.getUrl().getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
@@ -153,7 +157,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        // hidden until the page has applied its theme; the timeout is only a safety net
+        // hidden until the page has finished loading; the timeout is only a safety net
         web.setBackgroundColor(bg);
         web.setVisibility(View.INVISIBLE);
         web.postDelayed(() -> web.setVisibility(View.VISIBLE), 3000);

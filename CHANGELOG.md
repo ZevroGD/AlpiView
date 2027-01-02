@@ -15,4 +15,7 @@ Website-only and server-only changes need no entry.
 New on-screen text also needs a row in app/src/main/assets/i18n.js (English|German|Italian).
 -->
 
+## 1.21.3
+- Fixed: a half-built screen flashed by while the app was starting.
+
 ## 1.21.2
