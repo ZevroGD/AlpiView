@@ -9,7 +9,7 @@ import java.net.URL;
 
 /** Sends the position to friends every 30 seconds, also with the screen off. Ends by itself. */
 public class LiveService extends Service implements LocationListener {
-    private static final String API = "https://alpiview.zevro.workers.dev";
+    private static final String API = "https://alpiview.alpiview-3496f2.workers.dev";
     static volatile boolean running;
     static volatile Location here;
     private HandlerThread thread;

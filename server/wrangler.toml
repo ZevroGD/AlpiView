@@ -2,7 +2,5 @@ name = "alpiview"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
-[[d1_databases]]
-binding = "DB"
-database_name = "alpiview"
-database_id = "DB_ID"
+[triggers]
+crons = ["17 3 * * *"]

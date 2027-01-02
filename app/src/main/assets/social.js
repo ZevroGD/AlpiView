@@ -1,4 +1,4 @@
-const API='https://alpiview.zevro.workers.dev'
+const API='https://alpiview.alpiview-3496f2.workers.dev'
 let acct=get('account')
 const setAcct=a=>{acct=a;put('account',a)}
 async function api(action,data={}){
@@ -69,9 +69,9 @@ window.SOCIAL={
         tabs.style.setProperty('--n',2)
         const paint=()=>{
           tabs.style.setProperty('--i',joining?1:0);[...tabs.children].forEach((b,i)=>b.classList.toggle('on',!!i===joining))
-          const n=field('Username'),d=field('Display name'),p=field('Password (8+ characters)','password'),v=field('Invite code')
-          form.replaceChildren(n,...(joining?[d]:[]),p,...(joining?[v]:[]),btn(joining?'Create account':'Sign in',async()=>{
-            msg('One moment…');setAcct(await api(joining?'signup':'login',{name:n.value,display:d.value,invite:v.value.trim(),key:await derive(n.value,p.value)}));go('account')},'go wide'))
+          const n=field('Username'),d=field('Display name'),p=field('Password (8+ characters)','password')
+          form.replaceChildren(n,...(joining?[d]:[]),p,btn(joining?'Create account':'Sign in',async()=>{
+            msg('One moment…');setAcct(await api(joining?'signup':'login',{name:n.value,display:d.value,key:await derive(n.value,p.value)}));go('account')},'go wide'))
         }
         for(const [i,t] of ['Sign in','New account'].entries())tabs.append(btn(t,()=>{joining=!!i;paint()},''))
         paint();pg.append(tabs,form,line('No password reset yet, so keep your password somewhere safe.'));return
@@ -85,13 +85,11 @@ window.SOCIAL={
       const code=card('','',{body:line(acct.code,'span'),right:[btn('Copy',async b=>{await navigator.clipboard.writeText(acct.code);b.textContent='Copied'},'go')]})
       code.querySelector('span').className='body code'
       code.append(dotsButton([['New code',async()=>{const r=await api('newcode');setAcct({...acct,code:r.code});go('account')},true]]))
-      const inv=el('div','group'),shown=line('')
-      inv.append(btn('Create invite code',async()=>{const r=await api('invite');shown.textContent=r.invite;await navigator.clipboard.writeText(r.invite).catch(()=>{})},'go wide'),shown,line('Copied when made. Works once, for 7 days.'))
       const d=field('Display name','text',acct.display),old=field('Current password','password'),next=field('New password','password')
       const profile=el('div','group'),secure=el('div','group')
       profile.append(d,btn('Save name',async()=>{await api('rename',{display:d.value});setAcct({...acct,display:d.value.trim()||acct.display});go('account')},'go wide'))
       secure.append(old,next,btn('Change password',async()=>{await api('password',{key:await derive(acct.name,old.value),next:await derive(acct.name,next.value)});old.value=next.value='';msg('Password changed.')},'go wide'))
-      pg.append(who,line('Your friend code','h2'),code,line('Invite someone','h2'),inv,line('Profile','h2'),profile,line('Password','h2'),secure,danger)
+      pg.append(who,line('Your friend code','h2'),code,line('Profile','h2'),profile,line('Password','h2'),secure,danger)
       if(acct.name==='zevrogd'){
         const all=el('div','group')
         all.append(btn('Show all accounts',async()=>{

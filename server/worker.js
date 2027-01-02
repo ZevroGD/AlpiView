@@ -7,21 +7,24 @@ const fail=(msg,status=400)=>{throw Object.assign(Error(msg),{status})}
 const isKey=k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k)
 const clip=(s,n)=>String(s??'').trim().slice(0,n)
 
-export default {async fetch(req,env){
+const SHARDS=9
+const shard=(env,user)=>env['D'+(Number(user)%SHARDS)]
+export default {async scheduled(event,env){await sweep(env)},async fetch(req,env){
   if(req.method==='OPTIONS')return new Response(null,{headers:CORS})
   if(req.method!=='POST')return reply({ok:'AlpiView'})
   try{
     const text=await req.text()
     if(text.length>700000)fail('That is too large to share.',413)
-    return reply(await handle(JSON.parse(text),req,env.DB))
+    return reply(await handle(JSON.parse(text),req,env))
   }catch(e){return reply({error:e.status?e.message:'Server error.'},e.status||500)}
 }}
 
-const QUOTA=25e6
+const QUOTA=5e6
 // server-wide ceilings, so no number of accounts can fill the database that logins live in
-const SHARED=300e6,STASHES=5000,USERS=2000,SIGNUPS=30
+const SHARED=450e6,STASHES=5000,USERS=900,SIGNUPS=30
 
-async function handle(q,req,db){
+async function handle(q,req,env){
+  const db=env.DB
   const run=(sql,...a)=>db.prepare(sql).bind(...a).run()
   const one=(sql,...a)=>db.prepare(sql).bind(...a).first()
   const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results
@@ -46,17 +49,12 @@ async function handle(q,req,db){
     if(!isKey(q.key))fail('Bad request.')
     if(/zevrogd|admin|alpiview|support|moderator|system|official|root/.test(name))fail('That username is reserved.')
     await limit('signup:'+ip,5,3600000)
-    // invite only; the very first account needs none
-    const first=!(await one('SELECT COUNT(*) AS n FROM users')).n,invite=clip(q.invite,16).toLowerCase()
-    if(!first&&!await one('SELECT 1 FROM invites WHERE code=? AND used_by IS NULL AND expires>?',invite,Date.now()))fail('You need a valid invite code from someone with an account.')
     if(await one('SELECT 1 FROM users WHERE name=?',name))fail('That username is taken.')
     if((await one('SELECT COUNT(*) AS n FROM users')).n>=USERS)fail('No new accounts can be made right now.')
     await limit('signup:all',SIGNUPS,86400000)
-    // claimed in one statement, so one code cannot make two accounts
-    if(!first&&!await one('UPDATE invites SET used_by=?1 WHERE code=?2 AND used_by IS NULL AND expires>?3 RETURNING code',name,invite,Date.now()))fail('That invite code was just used.')
     const salt=rand(16)
-    try{await run('INSERT INTO users(name,display,salt,hash,code) VALUES(?,?,?,?,?)',name,clip(q.display,30)||name,salt,await sha(salt+q.key),rand(4))}
-    catch(e){if(!first)await run('UPDATE invites SET used_by=NULL WHERE code=?',invite);fail('That username is taken.')}
+    try{await run('INSERT INTO users(name,display,salt,hash,code,created) VALUES(?,?,?,?,?,'+Date.now()+')',name,clip(q.display,30)||name,salt,await sha(salt+q.key),rand(4))}
+    catch(e){fail('That username is taken.')}
     return login(await one('SELECT * FROM users WHERE name=?',name))
   }
   if(q.action==='login'){
@@ -73,11 +71,12 @@ async function handle(q,req,db){
   if(!me)fail('Please sign in again.',401)
   // the name is reserved at signup, so nobody else can register it
   const admin=me.name==='zevrogd'
-  const wipe=id=>db.batch(['DELETE FROM invites WHERE by=?1 AND used_by IS NULL','DELETE FROM live WHERE user=?1','DELETE FROM sessions WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(id)))
+  const days=(user,sql,...a)=>shard(env,user).prepare(sql).bind(...a)
+  const wipe=async id=>{await days(id,'DELETE FROM sessions WHERE user=?',id).run();await db.batch(['DELETE FROM live WHERE user=?1','DELETE FROM slopes WHERE user=?1','DELETE FROM logins WHERE user=?1','DELETE FROM friends WHERE a=?1 OR b=?1','DELETE FROM users WHERE id=?1'].map(s=>db.prepare(s).bind(id)))}
   const friend=async id=>await one('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))',me.id,id,id,me.id)
   const unlink=id=>run('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)',me.id,id,id,me.id)
 
-  if(['rename','newcode','invite','add','accept','remove','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
+  if(['rename','newcode','add','accept','remove','slope_save','slope_delete','logout'].includes(q.action))await limit('write:'+me.id,200,3600000)
 
   switch(q.action){
     case 'logout': await run('DELETE FROM live WHERE user=?',me.id); await run('DELETE FROM logins WHERE hash=?',th);break
@@ -89,12 +88,6 @@ async function handle(q,req,db){
     case 'ban':
       if(!admin||Number(q.id)===me.id)fail('Not allowed.',403)
       await wipe(Number(q.id));break
-    case 'invite':{
-      // 3 per 30 days; each is good for one account within 7 days
-      const code=rand(8),now=Date.now()
-      if(!await one('INSERT INTO invites(code,by,expires) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM invites WHERE by=?2 AND expires>?4)<?5 RETURNING code',code,me.id,now+7*86400000,now-23*86400000,admin?1e9:3))fail('You can make 3 invites in 30 days.')
-      return {invite:code}
-    }
     case 'password':{
       await limit('pw:'+me.id,8,900000);await check(me,q.key);if(!isKey(q.next))fail('Bad request.')
       const salt=rand(16)
@@ -124,15 +117,15 @@ async function handle(q,req,db){
     case 'share':
       if(!/^\d{1,12}$/.test(q.id)||typeof q.summary!=='object'||!q.summary||!Array.isArray(q.track?.pts)||q.track.pts.length>3100||!Array.isArray(q.track.segs)||q.track.segs.length>300||JSON.stringify(q.summary).length>6000)fail('Bad request.')
       await limit('share:'+me.id,30,86400000)
-      if((await one('SELECT COUNT(*) AS n FROM sessions WHERE user=?',me.id)).n>=150)fail('You have shared the maximum of 150 sessions.')
-      const used=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions WHERE user=? AND id<>?',me.id,q.id)
+      if((await days(me.id,'SELECT COUNT(*) AS n FROM sessions WHERE user=?',me.id).first()).n>=150)fail('You have shared the maximum of 150 sessions.')
+      const used=await days(me.id,'SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions WHERE user=? AND id<>?',me.id,q.id).first()
       if(used.n+JSON.stringify(q.summary).length+JSON.stringify(q.track).length>QUOTA)fail('Your sharing space is full. Stop sharing an old day first.')
-      const all_=await one('SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions')
+      const all_=await days(me.id,'SELECT COALESCE(SUM(LENGTH(summary)+LENGTH(track)),0) AS n FROM sessions').first()
       if(all_.n+JSON.stringify(q.track).length>SHARED)fail('The server has no room for more shared days.')
-      await run('INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)',me.id,q.id,Number(q.id),JSON.stringify(q.summary),JSON.stringify(q.track));break
+      await days(me.id,'INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)',me.id,q.id,Number(q.id),JSON.stringify(q.summary),JSON.stringify(q.track)).run();break
     // removing your own data is never refused; only calls with nothing to remove are counted
     case 'unshare':
-      if(await one('SELECT 1 FROM sessions WHERE user=? AND id=?',me.id,String(q.id)))await run('DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id))
+      if(await days(me.id,'SELECT 1 FROM sessions WHERE user=? AND id=?',me.id,String(q.id)).first())await days(me.id,'DELETE FROM sessions WHERE user=? AND id=?',me.id,String(q.id)).run()
       else await limit('unshare:'+me.id,60,86400000)
       break
     // only the latest point is kept, and friends see it for ten minutes at most
@@ -146,10 +139,16 @@ async function handle(q,req,db){
     }
     case 'live_stop': await run('DELETE FROM live WHERE user=?',me.id);break
     case 'live_see': return {list:await all('SELECT u.display,u.name,l.lat,l.lon,l.at FROM friends f JOIN live l ON l.user=CASE WHEN f.a=?1 THEN f.b ELSE f.a END JOIN users u ON u.id=l.user WHERE f.ok=1 AND (f.a=?1 OR f.b=?1) AND l.at>?2',me.id,Date.now()-600000)}
-    case 'feed': return {list:await all('SELECT s.user,s.id,s.summary,u.display,u.name FROM sessions s JOIN users u ON u.id=s.user JOIN friends f ON f.ok=1 AND ((f.a=?1 AND f.b=s.user) OR (f.b=?1 AND f.a=s.user)) ORDER BY s.t DESC LIMIT 30',me.id)}
+    case 'feed':{
+      const f=await all('SELECT u.id,u.name,u.display FROM friends f JOIN users u ON u.id=CASE WHEN f.a=?1 THEN f.b ELSE f.a END WHERE f.ok=1 AND (f.a=?1 OR f.b=?1)',me.id)
+      const who=new Map(f.map(u=>[u.id,u])),by={}
+      for(const u of f)(by[u.id%SHARDS]??=[]).push(Number(u.id))
+      const rows=(await Promise.all(Object.entries(by).map(async([n,ids])=>(await env['D'+n].prepare(`SELECT user,id,t,summary FROM sessions WHERE user IN (${ids.join(',')}) ORDER BY t DESC LIMIT 30`).all()).results))).flat()
+      return {list:rows.sort((a,b)=>b.t-a.t).slice(0,30).map(r=>({user:r.user,id:r.id,summary:r.summary,display:who.get(r.user).display,name:who.get(r.user).name}))}
+    }
     case 'track':{
       if(!await friend(Number(q.user)))fail('Not shared with you.',403)
-      const r=await one('SELECT track FROM sessions WHERE user=? AND id=?',Number(q.user),String(q.id))
+      const r=await days(Number(q.user)||0,'SELECT track FROM sessions WHERE user=? AND id=?',Number(q.user),String(q.id)).first()
       if(!r)fail('No longer shared.',404)
       return {track:JSON.parse(r.track)}
     }
@@ -170,4 +169,16 @@ async function handle(q,req,db){
     default: fail('Unknown action.')
   }
   return {}
+}
+
+// once a day: accounts a week old with no friend, shared day or stash are removed
+async function sweep(env){
+  const db=env.DB
+  const old=(await db.prepare("SELECT id FROM users u WHERE created<? AND name<>'zevrogd' AND NOT EXISTS(SELECT 1 FROM friends WHERE ok=1 AND (a=u.id OR b=u.id)) AND NOT EXISTS(SELECT 1 FROM slopes WHERE user=u.id)").bind(Date.now()-7*86400000).all()).results.map(r=>Number(r.id))
+  if(!old.length)return
+  const keep=new Set()
+  for(let n=0;n<SHARDS;n++)for(const r of (await env['D'+n].prepare('SELECT DISTINCT user FROM sessions').all()).results)keep.add(r.user)
+  const ids=old.filter(i=>!keep.has(i)).join(',')
+  if(!ids)return
+  await db.batch([`live WHERE user IN (${ids})`,`logins WHERE user IN (${ids})`,`friends WHERE a IN (${ids}) OR b IN (${ids})`,`users WHERE id IN (${ids})`].map(w=>db.prepare('DELETE FROM '+w)))
 }
