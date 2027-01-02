@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.21.3
-- Fixed: a half-built screen flashed by while the app was starting.
-
-## 1.21.2
