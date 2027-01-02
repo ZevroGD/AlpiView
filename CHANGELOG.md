@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.18.0
-- Before recording, AlpiView asks to lift Android’s battery restriction if it is still on.
-
-## 1.17.0
