@@ -16,8 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.23.0
-- New button on the map switches the map style. Pistes and lifts stay on all of them.
-- The map opens where you left it.
-- Top speed no longer cuts your turns short, so it reads higher on new recordings.
-
-## 1.22.0
