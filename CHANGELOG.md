@@ -16,9 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.17.0
-- Anyone can sign up again, no invite code needed.
-- Unused accounts (no friends, shared days or stashes) are removed after a week.
-- Sharing space is now 5 MB per account.
-- New, roomier server.
-
-## 1.16.0
