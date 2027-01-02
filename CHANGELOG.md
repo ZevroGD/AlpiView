@@ -16,6 +16,3 @@ New on-screen text also needs a row in app/src/main/assets/i18n.js (English|Germ
 -->
 
 ## 1.21.2
-- Fixed: the map flashed green after rotating or zooming.
-
-## 1.21.1
